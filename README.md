@@ -9,6 +9,10 @@
   <em>First-Person 3D Atmospheric Escape-Mystery &amp; Portuguese Folklore Horror (Three.js + TypeScript)</em>
 </p>
 
+<p align="center">
+  <a href="https://ricardo-04.github.io/o-palacio-dos-sete-fados/"><strong>🎮 Jogar no Browser · Play Live on GitHub Pages</strong></a>
+</p>
+
 ---
 
 ## 🇵🇹 Sinopse & Enredo *(Véspera de São João, 23 de Junho de 1884)*
@@ -74,6 +78,8 @@ npm run preview
 ---
 
 ## 🚀 Publicação no GitHub Pages · *GitHub Pages Deployment*
+
+**Live Demo:** <https://ricardo-04.github.io/o-palacio-dos-sete-fados/>
 
 Este repositório inclui o workflow automático [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) configurado com `base: './'` no Vite.
 Ao fazer push para a branch `main` (com **Settings → Pages → Source: GitHub Actions** ativo no repositório), o jogo fica automaticamente publicado e jogável diretamente no browser!
