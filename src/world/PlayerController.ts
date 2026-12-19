@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DynamicCollider } from '../types';
+import type { DynamicCollider, FloorZone, RoomBound, RoomId } from '../types';
 import { gameStore } from '../state/gameStore';
 import { eventBus } from '../core/EventBus';
 import type { InputManager } from '../core/InputManager';
@@ -7,15 +7,17 @@ import type { InputManager } from '../core/InputManager';
 const STANDING_EYE_HEIGHT = 1.66;
 const CROUCH_EYE_HEIGHT = 1.05;
 const PLAYER_RADIUS = 0.34;
-const WALK_SPEED = 2.9;
-const SPRINT_SPEED = 4.6;
-const CROUCH_SPEED = 1.65;
+const WALK_SPEED = 3.0;
+const SPRINT_SPEED = 4.7;
+const CROUCH_SPEED = 1.7;
 const MOUSE_SENSITIVITY = 0.0022;
 
 export class PlayerController {
   private camera: THREE.PerspectiveCamera;
   private input: InputManager;
   private colliders: DynamicCollider[];
+  private floorZones: FloorZone[];
+  private roomBounds: RoomBound[];
   private lanternViewmodel: THREE.Group | null = null;
 
   public position = new THREE.Vector3();
@@ -23,6 +25,7 @@ export class PlayerController {
   public pitch = 0;
 
   private currentEyeHeight = STANDING_EYE_HEIGHT;
+  private currentSurface: FloorZone['surface'] = 'parquet';
   private headBobPhase = 0;
   private footstepAccum = 0;
   private lanternSwayX = 0;
@@ -36,12 +39,16 @@ export class PlayerController {
     camera: THREE.PerspectiveCamera,
     input: InputManager,
     colliders: DynamicCollider[],
+    floorZones: FloorZone[],
+    roomBounds: RoomBound[],
     spawnPosition: THREE.Vector3,
     spawnYaw: number
   ) {
     this.camera = camera;
     this.input = input;
     this.colliders = colliders;
+    this.floorZones = floorZones;
+    this.roomBounds = roomBounds;
     this.reset(spawnPosition, spawnYaw);
   }
 
@@ -57,6 +64,18 @@ export class PlayerController {
     this.currentEyeHeight = STANDING_EYE_HEIGHT;
     this.headBobPhase = 0;
     this.footstepAccum = 0;
+    this.syncFloorElevation(1.0);
+    this.updateCurrentRoom();
+    this.applyCameraTransform(0, false);
+  }
+
+  teleportTo(target: THREE.Vector3, yaw?: number): void {
+    this.position.copy(target);
+    if (typeof yaw === 'number') {
+      this.yaw = yaw;
+    }
+    this.syncFloorElevation(1.0);
+    this.updateCurrentRoom();
     this.applyCameraTransform(0, false);
   }
 
@@ -67,7 +86,6 @@ export class PlayerController {
   update(dt: number): void {
     const state = gameStore.getState();
     if (state.screen !== 'playing') {
-      // Drain residual look delta so camera doesn't jump on unpause
       this.input.consumeLookDelta();
       return;
     }
@@ -81,7 +99,6 @@ export class PlayerController {
       Math.PI * 0.44
     );
 
-    // Subtle lantern inertia sway
     const targetSwayX = THREE.MathUtils.clamp(-dx * 0.0007, -0.045, 0.045);
     const targetSwayY = THREE.MathUtils.clamp(dy * 0.0005, -0.03, 0.03);
     this.lanternSwayX = THREE.MathUtils.lerp(this.lanternSwayX, targetSwayX, Math.min(1, dt * 8));
@@ -112,18 +129,22 @@ export class PlayerController {
     if (isMoving) {
       this.moveVec.normalize().multiplyScalar(speed * dt);
       this.moveWithCollision(this.moveVec.x, this.moveVec.z);
+      this.syncFloorElevation(Math.min(1, dt * 16));
+      this.updateCurrentRoom();
 
-      // Footstep cadence & head-bob
       const strideRate = crouched ? 5.2 : sprinting ? 10.4 : 7.4;
       this.headBobPhase += dt * strideRate;
       this.footstepAccum += dt * (crouched ? 1.35 : sprinting ? 2.65 : 1.9);
       if (this.footstepAccum >= 1.0) {
         this.footstepAccum -= 1.0;
-        // East service corridor (x > 4.2) is stone; Biblioteca/Gabinete are parquet
-        const surface = this.position.x > 4.2 ? 'stone' : 'parquet';
-        eventBus.emit('audio:footstep', { sprinting, crouched, surface });
+        eventBus.emit('audio:footstep', {
+          sprinting,
+          crouched,
+          surface: this.currentSurface,
+        });
       }
     } else {
+      this.syncFloorElevation(Math.min(1, dt * 12));
       this.headBobPhase = THREE.MathUtils.lerp(this.headBobPhase, 0, Math.min(1, dt * 6));
     }
 
@@ -145,29 +166,101 @@ export class PlayerController {
     this.applyCameraTransform(dt, isMoving && state.settings.headBob);
   }
 
+  private sampleFloorZone(x: number, z: number): { y: number; surface: FloorZone['surface'] } {
+    let bestZone: FloorZone | null = null;
+    let bestScore = -Infinity;
+
+    for (let i = 0; i < this.floorZones.length; i++) {
+      const zZone = this.floorZones[i];
+      if (x >= zZone.minX && x <= zZone.maxX && z >= zZone.minZ && z <= zZone.maxZ) {
+        const yCandidate = this.evalZoneY(zZone, x, z);
+        // Prefer zones closest vertically to current player elevation (critical when stairs stack) + priority
+        const verticalPenalty = Math.abs(yCandidate - this.position.y) * 2.0;
+        const score = (zZone.priority ?? 0) * 10 - verticalPenalty;
+        if (score > bestScore) {
+          bestScore = score;
+          bestZone = zZone;
+        }
+      }
+    }
+
+    if (!bestZone) {
+      return { y: this.position.y, surface: x > 4.2 ? 'stone' : 'parquet' };
+    }
+    return {
+      y: this.evalZoneY(bestZone, x, z),
+      surface: bestZone.surface,
+    };
+  }
+
+  private evalZoneY(zone: FloorZone, x: number, z: number): number {
+    if (zone.axis === 'flat') return zone.yStart;
+    if (zone.axis === 'x') {
+      const span = Math.max(0.001, zone.maxX - zone.minX);
+      const t = THREE.MathUtils.clamp((x - zone.minX) / span, 0, 1);
+      return THREE.MathUtils.lerp(zone.yStart, zone.yEnd, t);
+    }
+    const span = Math.max(0.001, zone.maxZ - zone.minZ);
+    const t = THREE.MathUtils.clamp((z - zone.minZ) / span, 0, 1);
+    return THREE.MathUtils.lerp(zone.yStart, zone.yEnd, t);
+  }
+
+  private syncFloorElevation(alpha: number): void {
+    const sample = this.sampleFloorZone(this.position.x, this.position.z);
+    this.position.y = THREE.MathUtils.lerp(this.position.y, sample.y, alpha);
+    this.currentSurface = sample.surface;
+  }
+
+  private updateCurrentRoom(): void {
+    const x = this.position.x;
+    const y = this.position.y + 0.8;
+    const z = this.position.z;
+
+    let detected: RoomId | null = null;
+    for (let i = 0; i < this.roomBounds.length; i++) {
+      const rb = this.roomBounds[i];
+      if (
+        x >= rb.minX &&
+        x <= rb.maxX &&
+        y >= rb.minY &&
+        y <= rb.maxY &&
+        z >= rb.minZ &&
+        z <= rb.maxZ
+      ) {
+        detected = rb.room;
+        break;
+      }
+    }
+    if (detected) {
+      gameStore.getState().setCurrentRoom(detected);
+    }
+  }
+
   private moveWithCollision(dx: number, dz: number): void {
-    // Axis-separated sliding resolution against active AABB colliders
     if (dx !== 0) {
       const nextX = this.position.x + dx;
-      if (!this.collidesAt(nextX, this.position.z)) {
+      const nextY = this.sampleFloorZone(nextX, this.position.z).y;
+      if (!this.collidesAt(nextX, nextY, this.position.z)) {
         this.position.x = nextX;
       }
     }
     if (dz !== 0) {
       const nextZ = this.position.z + dz;
-      if (!this.collidesAt(this.position.x, nextZ)) {
+      const nextY = this.sampleFloorZone(this.position.x, nextZ).y;
+      if (!this.collidesAt(this.position.x, nextY, nextZ)) {
         this.position.z = nextZ;
       }
     }
   }
 
-  private collidesAt(x: number, z: number): boolean {
+  private collidesAt(x: number, floorY: number, z: number): boolean {
     const minX = x - PLAYER_RADIUS;
     const maxX = x + PLAYER_RADIUS;
     const minZ = z - PLAYER_RADIUS;
     const maxZ = z + PLAYER_RADIUS;
-    const minY = 0.05;
-    const maxY = this.currentEyeHeight + 0.12;
+    // Slight step-up tolerance (0.28m) so sloped stairs never snag feet
+    const minY = floorY + 0.22;
+    const maxY = floorY + this.currentEyeHeight + 0.12;
 
     for (let i = 0; i < this.colliders.length; i++) {
       const c = this.colliders[i];

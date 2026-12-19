@@ -11,6 +11,10 @@ export class InputManager {
   private isRightDragging = false;
   private lastMouseX = 0;
   private lastMouseY = 0;
+  /** True while we intentionally exit pointer lock for Inventory/Codex/Inspection/Home */
+  private suppressAutoPause = false;
+  /** Timestamp of last auto-pause from pointerlockchange to guard against trailing Escape keydown */
+  private lastAutoPauseMs = 0;
 
   private onInteractCallback: (() => void) | null = null;
   private onQuickSlotCallback: ((slotIndex: number) => void) | null = null;
@@ -39,9 +43,18 @@ export class InputManager {
     }
   }
 
-  exitPointerLock(): void {
+  exitPointerLock(suppressPause = true): void {
+    if (suppressPause) {
+      this.suppressAutoPause = true;
+    }
     if (document.pointerLockElement) {
-      document.exitPointerLock?.();
+      try {
+        document.exitPointerLock?.();
+      } catch {
+        this.suppressAutoPause = false;
+      }
+    } else {
+      this.suppressAutoPause = false;
     }
   }
 
@@ -90,19 +103,30 @@ export class InputManager {
 
   private handlePointerLockChange = (): void => {
     const locked = document.pointerLockElement === this.canvas;
-    gameStore.getState().setPointerLocked(locked);
+    const state = gameStore.getState();
+    state.setPointerLocked(locked);
+
+    if (!locked) {
+      const wasSuppressed = this.suppressAutoPause;
+      this.suppressAutoPause = false;
+      // When user presses Esc in Pointer Lock, browsers unlock pointer lock and often consume the Esc keydown.
+      // Automatically open Pause Menu cleanly so Esc -> Pause -> Home ALWAYS works on the first press!
+      if (!wasSuppressed && state.screen === 'playing' && state.settings.controlMode === 'pointerlock') {
+        this.clearKeys();
+        this.lastAutoPauseMs = performance.now();
+        state.setScreen('paused');
+      }
+    }
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
     const state = gameStore.getState();
     const code = e.code;
 
-    // Prevent browser default on Tab during gameplay
     if (code === 'Tab' && state.screen !== 'title') {
       e.preventDefault();
     }
 
-    // Handle modal toggles
     if (code === 'Escape') {
       if (state.screen === 'inspecting') {
         state.closeInspection();
@@ -111,9 +135,12 @@ export class InputManager {
         state.setScreen('playing');
         this.requestPointerLock();
       } else if (state.screen === 'playing') {
-        this.exitPointerLock();
+        this.exitPointerLock(true);
         state.setScreen('paused');
       } else if (state.screen === 'paused') {
+        if (performance.now() - this.lastAutoPauseMs < 250) {
+          return;
+        }
         state.setScreen('playing');
         this.requestPointerLock();
       }
@@ -125,7 +152,7 @@ export class InputManager {
 
     if (code === 'KeyI' || code === 'Tab') {
       if (state.screen === 'playing') {
-        this.exitPointerLock();
+        this.exitPointerLock(true);
         state.setScreen('inventory');
         this.clearKeys();
       } else if (state.screen === 'inventory') {
@@ -137,7 +164,7 @@ export class InputManager {
 
     if (code === 'KeyJ') {
       if (state.screen === 'playing') {
-        this.exitPointerLock();
+        this.exitPointerLock(true);
         state.setScreen('codex');
         this.clearKeys();
       } else if (state.screen === 'codex') {
@@ -156,7 +183,6 @@ export class InputManager {
     } else if (code === 'KeyF') {
       state.cycleLanternLevel();
     } else if (code === 'KeyR') {
-      // Quick lantern flare!
       state.setLanternLevel('flare');
     } else if (code === 'Digit1' || code === 'KeyQ') {
       this.onQuickSlotCallback?.(0);
@@ -186,7 +212,6 @@ export class InputManager {
         this.onInteractCallback?.();
       }
     } else {
-      // Free-Cursor fallback mode
       if (e.button === 2) {
         this.isRightDragging = true;
         this.lastMouseX = e.clientX;

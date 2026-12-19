@@ -11,17 +11,20 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     en: "St. John's Eve, 1884 · Palácio de Val-da-Névoa, Sintra",
   },
   'game.slice_tag': {
-    pt: 'Ato II — A Biblioteca e o Gabinete de Curiosidades',
-    en: 'Act II — The Library & Cabinet of Curiosities',
+    pt: 'Marco 2 — Biblioteca, Saguão, Salão de Baile, Adega & Cisterna',
+    en: 'Milestone 2 — Library, Saguão, Ballroom, Adega & Cistern',
   },
   'game.premise': {
-    pt: 'Convocado como etnógrafo por uma carta selada a lacre, o Dr. Duarte Álvares vê-se encerrado no Palácio de Val-da-Névoa. Decifre os mecanismos oitocentistas, apazigue O Fradinho da Mão Furada e descubra a Escada de Serviço antes da Sétima Badalada.',
-    en: 'Summoned as an ethnographer by a wax-sealed letter, Dr. Duarte Álvares finds himself locked inside Palácio de Val-da-Névoa. Decipher 19th-century mechanisms, appease O Fradinho da Mão Furada, and uncover the hidden Escada de Serviço before the Seventh Toll.',
+    pt: 'Convocado como etnógrafo na Véspera de São João, o Dr. Duarte Álvares fica encerrado no Palácio de Val-da-Névoa. Percorra o Andar Nobre e o Subsolo, enfrente O Fradinho, A Coca e A Moura Encantada, e reúna as 3 Marcas no Signo-Saimão do Saguão para abrir o Portão Nobre antes do amanhecer.',
+    en: "Summoned as an ethnographer on St. John's Eve, Dr. Duarte Álvares is sealed inside Palácio de Val-da-Névoa. Traverse the Noble Floor and Subterranean Vaults, outwit O Fradinho, A Coca, and A Moura Encantada, and socket all 3 Wards into the Saguão's Signo-Saimão to unbar the Portão Nobre before dawn.",
   },
 
   // Buttons & Menus
   'ui.play': { pt: 'Entrar no Palácio', en: 'Enter the Palace' },
+  'ui.continue': { pt: 'Continuar Exploração', en: 'Continue Game' },
+  'ui.new_game': { pt: 'Novo Jogo', en: 'New Game' },
   'ui.resume': { pt: 'Continuar', en: 'Resume' },
+  'ui.return_home': { pt: 'Página Principal', en: 'Main Menu (Home)' },
   'ui.restart': { pt: 'Recomeçar', en: 'Restart' },
   'ui.settings': { pt: 'Definições', en: 'Settings' },
   'ui.close': { pt: 'Fechar', en: 'Close' },
@@ -55,6 +58,21 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     pt: 'Cursor Livre ativo: Arraste com botão direito para olhar · Clique para interagir',
     en: 'Free Cursor active: Right-drag to look · Click objects to interact',
   },
+
+  // Room Names
+  'room.biblioteca': { pt: 'Biblioteca', en: 'Library' },
+  'room.gabinete': { pt: 'Gabinete de Curiosidades', en: 'Cabinet of Curiosities' },
+  'room.escada_servico': { pt: 'Escada de Serviço', en: 'Servants’ Passage' },
+  'room.saguao': { pt: 'Saguão Principal', en: 'Grand Vestibule (Saguão)' },
+  'room.salao_baile': { pt: 'Salão de Baile (Sala dos Espelhos)', en: 'Ballroom (Hall of Mirrors)' },
+  'room.adega': { pt: 'Subsolo — Adega Abobadada', en: 'Subsolo — Vaulted Adega' },
+  'room.cisterna': { pt: 'Subsolo — Cisterna Subterrânea', en: 'Subsolo — Underground Cistern' },
+
+  // Ward Tracker HUD
+  'hud.wards_title': { pt: 'Marcas do Desencanto', en: 'Wards of Unbinding' },
+  'hud.ward_1_short': { pt: 'I · Brinco', en: 'I · Earring' },
+  'hud.ward_2_short': { pt: 'II · Pente', en: 'II · Comb' },
+  'hud.ward_3_short': { pt: 'III · Chave', en: 'III · Key' },
 
   // Controls Legend
   'controls.move': { pt: 'WASD — Mover', en: 'WASD — Move' },
@@ -103,31 +121,71 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     pt: 'A Contar Sal Grosso!',
     en: 'Counting Coarse Salt!',
   },
+  'hud.radar_coca_patrol': {
+    pt: 'Molas e Escamas na Adega…',
+    en: 'Iron Springs in the Vault…',
+  },
+  'hud.radar_coca_lunge': {
+    pt: 'A Coca Prepara Investida!',
+    en: 'A Coca Coils to Lunge!',
+  },
+  'hud.radar_coca_stunned': {
+    pt: 'A Coca Atordoada pelo Sino!',
+    en: 'A Coca Stunned by the Bell!',
+  },
+  'hud.radar_moura_chant': {
+    pt: 'Canto Mourisco nas Águas…',
+    en: 'Moorish Lullaby on the Water…',
+  },
+  'hud.radar_moura_wrath': {
+    pt: 'Ira da Moura Encantada!',
+    en: 'Wrath of A Moura Encantada!',
+  },
 
-  // Dynamic Objectives
+  // Dynamic Objectives (Milestone 1 -> Milestone 2 seamless arc)
   'obj.explore': {
-    pt: 'Investigue a Biblioteca e o Gabinete de Curiosidades. Leia a carta de Vasconcelos e abra o Contador Indo-Português.',
-    en: 'Investigate the Library and Cabinet of Curiosities. Read the Vasconcelos letter and unlock the Indo-Portuguese Contador.',
+    pt: 'Investigue a Biblioteca e o Gabinete. Leia a carta de Vasconcelos e abra o Contador Indo-Português.',
+    en: 'Investigate the Library and Cabinet. Read the Vasconcelos letter and unlock the Indo-Portuguese Contador.',
   },
   'obj.daguerreotype': {
     pt: 'Inspecione o Daguerreótipo em 3D e incline-o à luz do luar para revelar o código da Esfera Armilar.',
-    en: 'Inspect the Daguerreotype in 3D and tilt it under moonlight to uncover the Armillary Sphere alignment code.',
+    en: 'Inspect the Daguerreotype in 3D and tilt it under moonlight to uncover the Armillary Sphere code.',
   },
   'obj.armillary': {
     pt: 'Alinhe os 3 anéis da Esfera Armilar (III · VI · IX) para obter o Selo de Cera e vedar a fechadura.',
-    en: 'Align the 3 rings of the Brass Armillary Sphere (III · VI · IX) to claim the Sealing Wax and seal the keyhole.',
+    en: 'Align the 3 rings of the Brass Armillary Sphere (III · VI · IX) to claim the Sealing Wax.',
   },
   'obj.azulejo': {
     pt: 'Complete o Silhar de Azulejos deslizante na Biblioteca para abrir a Estante Secreta.',
     en: 'Solve the sliding Azulejo tile mosaic in the Library to open the Secret Bookcase.',
   },
   'obj.migas': {
-    pt: 'Combine o Pires da Vista Alegre com Pão e Vinho do Porto no Inventário e coloque a Oferenda de Migas na lareira para apaziguar O Fradinho.',
-    en: 'Combine the Vista Alegre Saucer with Breadcrumbs & Port Wine in Inventory, then place the Migas Offering at the hearth to appease O Fradinho.',
+    pt: 'Combine o Pires da Vista Alegre com Pão e Vinho do Porto no Inventário e coloque as Migas na lareira para apaziguar O Fradinho.',
+    en: 'Combine the Vista Alegre Saucer with Breadcrumbs & Port Wine, then place the Migas at the hearth to appease O Fradinho.',
   },
-  'obj.escape': {
-    pt: 'Recolha a Marca III (Chave de Paletão do Fradinho) e destranque a Porta da Escada de Serviço atrás da Estante Secreta!',
-    en: 'Claim Ward III (Fradinho Skeleton Key) and unlock the Escada de Serviço exit door behind the Secret Bookcase!',
+  'obj.open_saguao': {
+    pt: 'Com a Marca III (Chave do Fradinho), destranque a Porta da Escada de Serviço para aceder ao Saguão Principal.',
+    en: 'With Ward III (Fradinho Key), unlock the Escada de Serviço door to enter the Grand Saguão.',
+  },
+  'obj.salao_piano': {
+    pt: 'No Saguão, recolha o Sino de São Jorge. Entre no Salão de Baile, cubra os espelhos, colha Alecrim e toque a Modinha no Piano Erard para obter a Chave da Adega.',
+    en: 'Collect the Bell of São Jorge in the Saguão. Enter the Ballroom, drape mirrors, gather Rosemary, and play the Modinha on the Erard Piano for the Cellar Key.',
+  },
+  'obj.adega_coca': {
+    pt: 'Desça à Adega com a Chave da Adega. Alinhe o Espelho Ótico, toque o Sino de São Jorge quando A Coca avançar e acione a Lança de São Jorge para conquistar a Marca I.',
+    en: 'Descend to the Adega. Align the Optical Mirror, ring the Bell of São Jorge when A Coca approaches, and pull the Pike Lever to claim Ward I.',
+  },
+  'obj.cisterna_moura': {
+    pt: 'Avance da Adega até à Cisterna Subterrânea. Evite o Ouro Falso e ofereça o Pente de Ouro + Alecrim no rebordo de mármore para apaziguar Zuleica e obter a Marca II.',
+    en: 'Proceed from the Adega to the Cisterna. Ignore the sunken Ouro Falso and offer the Golden Comb + Rosemary on the marble lip to appease Zuleica for Ward II.',
+  },
+  'obj.saguao_ritual': {
+    pt: 'Regresse ao Saguão e coloque as 3 Marcas nos pedestais do Signo-Saimão para dissipar a névoa do Portão Nobre!',
+    en: 'Return to the Saguão and socket all 3 Wards into the Signo-Saimão pedestals to shatter the mist on the Portão Nobre!',
+  },
+  'obj.escape_portao': {
+    pt: 'O Portão Nobre está livre! Abra os portões de ferro forjado para escapar para a aurora de São João!',
+    en: "The Portão Nobre is unbarred! Open the wrought-iron gates to escape into St. John's Day dawn!",
   },
 
   // Verbs
@@ -139,7 +197,7 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
   'verb.door': { pt: 'Abrir', en: 'Open' },
   'verb.toggle': { pt: 'Mover', en: 'Toggle' },
 
-  // Interactable World Labels
+  // Interactable World Labels (Milestone 1)
   'interact.biblioteca_keyhole': {
     pt: 'Fechadura de Paletão (Biblioteca)',
     en: 'Brass Keyhole (Library Door)',
@@ -165,8 +223,8 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     en: 'Neo-Manueline Bookcase',
   },
   'interact.escape_door': {
-    pt: 'Porta da Escada de Serviço',
-    en: 'Escada de Serviço Door',
+    pt: 'Porta da Escada de Serviço (→ Saguão)',
+    en: 'Escada de Serviço Door (→ Saguão)',
   },
   'interact.gabinete_vitrine': {
     pt: 'Cristaleira Trancada',
@@ -197,7 +255,70 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     en: 'Viúva Lamego Azulejo Tile (Slide)',
   },
 
-  // Items — Names & Descriptions
+  // Interactable World Labels (Milestone 2)
+  'interact.saguao_sino_niche': {
+    pt: 'Nicho — Sino de São Jorge',
+    en: 'Vestry Niche — Bell of São Jorge',
+  },
+  'interact.saguao_relogio': {
+    pt: 'Relógio de Caixa Alta (Ajustar Ponteiros)',
+    en: 'Grandfather Clock (Adjust Hands)',
+  },
+  'interact.saguao_pedestal_1': {
+    pt: 'Pedestal I — Marca da Coca',
+    en: 'Pedestal I — Ward of A Coca',
+  },
+  'interact.saguao_pedestal_2': {
+    pt: 'Pedestal II — Marca da Moura',
+    en: 'Pedestal II — Ward of A Moura',
+  },
+  'interact.saguao_pedestal_3': {
+    pt: 'Pedestal III — Marca do Fradinho',
+    en: 'Pedestal III — Ward of O Fradinho',
+  },
+  'interact.saguao_portao_nobre': {
+    pt: 'Portão Nobre (Saída do Palácio)',
+    en: 'Portão Nobre (Palace Exit)',
+  },
+  'interact.saguao_adega_door': {
+    pt: 'Grade de Ferro do Subsolo (→ Adega)',
+    en: 'Subsolo Iron Cellar Gate (→ Adega)',
+  },
+  'interact.piano_key_0': { pt: 'Piano Erard — Tecla Dó (I)', en: 'Erard Piano — Key C4 (I)' },
+  'interact.piano_key_1': { pt: 'Piano Erard — Tecla Mi (III)', en: 'Erard Piano — Key E4 (III)' },
+  'interact.piano_key_2': { pt: 'Piano Erard — Tecla Fá (IV)', en: 'Erard Piano — Key F4 (IV)' },
+  'interact.piano_key_3': { pt: 'Piano Erard — Tecla Sol (V)', en: 'Erard Piano — Key G4 (V)' },
+  'interact.piano_key_4': { pt: 'Piano Erard — Tecla Lá (VI)', en: 'Erard Piano — Key A4 (VI)' },
+  'interact.salao_mirror': {
+    pt: 'Espelho Tremó Dourado (Reflexo de Zuleica)',
+    en: 'Gilded Tremó Mirror (Zuleica’s Ripple)',
+  },
+  'interact.salao_mirror_drape': {
+    pt: 'Cortina de Veludo do Espelho Tremó',
+    en: 'Tremó Mirror Velvet Drape',
+  },
+  'interact.salao_window_drapes': {
+    pt: 'Cortinados do Salão de Baile',
+    en: 'Ballroom Velvet Drapes',
+  },
+  'interact.adega_optical_mirror': {
+    pt: 'Espelho Ótico Dourado (Rodar Feixe)',
+    en: 'Gilded Optical Mirror (Rotate Beam)',
+  },
+  'interact.adega_pike_lever': {
+    pt: 'Alavanca da Lança de São Jorge',
+    en: 'Pike of São Jorge Mechanism Lever',
+  },
+  'interact.cisterna_offering_lip': {
+    pt: 'Rebordo de Mármore da Cisterna de Silves',
+    en: 'Silves Cistern Marble Offering Lip',
+  },
+  'interact.cisterna_ouro_falso': {
+    pt: 'Moedas Douradas Submersas (Cintilação Suspeita)',
+    en: 'Submerged Golden Coins (Suspicious Glint)',
+  },
+
+  // Items — Names & Descriptions (Milestone 1)
   'item.sal_grosso.name': { pt: 'Bolsa de Sal Grosso', en: 'Coarse Sea Salt Pouch' },
   'item.sal_grosso.desc': {
     pt: 'Sal marinho grosso da cozinha do palácio. Espalhado no chão, obriga o Fradinho a contar grãos que caem eternamente pela sua mão furada.',
@@ -227,42 +348,27 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     pt: 'Migas embebidas em Vinho do Porto sobre porcelana da Vista Alegre — o antigo pacto doméstico que apazigua O Fradinho da Mão Furada.',
     en: 'Breadcrumbs steeped in sweet Port wine on Vista Alegre porcelain — the ancient domestic pact that pacifies O Fradinho da Mão Furada.',
   },
-  'item.chave_gabinete.name': {
-    pt: 'Chave da Cristaleira',
-    en: 'Vitrine Brass Key',
-  },
+  'item.chave_gabinete.name': { pt: 'Chave da Cristaleira', en: 'Vitrine Brass Key' },
   'item.chave_gabinete.desc': {
     pt: 'Pequena chave de latão escondida no segredo do Contador Indo-Português. Abre a cristaleira do Gabinete de Curiosidades.',
     en: 'Delicate brass key hidden inside the Indo-Portuguese Contador secret tray. Unlocks the Cabinet of Curiosities vitrine.',
   },
-  'item.pente_ouro.name': {
-    pt: 'Pente de Ouro Verdadeiro',
-    en: 'Authentic Golden Comb',
-  },
+  'item.pente_ouro.name': { pt: 'Pente de Ouro Verdadeiro', en: 'Authentic Golden Comb' },
   'item.pente_ouro.desc': {
     pt: 'Relíquia mourisca com pátina genuína e marca de ourives de Silves, roubada pelo 3.º Visconde à Moura Encantada da Cisterna.',
     en: 'Genuine tarnished Moorish comb bearing Silves goldsmith marks, stolen by the 3rd Viscount from Zuleica of the Cistern.',
   },
-  'item.selo_cera.name': {
-    pt: 'Selo de Cera Carmesim',
-    en: 'Crimson Sealing Wax',
-  },
+  'item.selo_cera.name': { pt: 'Selo de Cera Carmesim', en: 'Crimson Sealing Wax' },
   'item.selo_cera.desc': {
     pt: 'Bastão de lacre aquecido com o sinete dos Vasconcelos. Veda fechaduras contra a intrusão d’O Fradinho da Mão Furada.',
     en: 'Warm crimson sealing wax bearing the Vasconcelos signet. Plugs keyholes to block O Fradinho da Mão Furada.',
   },
-  'item.daguerreotipo.name': {
-    pt: 'Daguerreótipo do Solstício',
-    en: 'Solstice Daguerreotype',
-  },
+  'item.daguerreotipo.name': { pt: 'Daguerreótipo do Solstício', en: 'Solstice Daguerreotype' },
   'item.daguerreotipo.desc': {
     pt: 'Placa de cobre prateado em estojo de veludo (c. 1854). Incline a superfície espelhada à luz oblíqua na inspeção 3D.',
     en: 'Silvered copperplate portrait in a velvet case (c. 1854). Tilt its reflective plate at an oblique angle during 3D inspection.',
   },
-  'item.pocket_watch.name': {
-    pt: 'Relógio de Bolso Savonnette',
-    en: 'Savonnette Pocket Watch',
-  },
+  'item.pocket_watch.name': { pt: 'Relógio de Bolso Savonnette', en: 'Savonnette Pocket Watch' },
   'item.pocket_watch.desc': {
     pt: 'Relógio de prata gravado do Visconde, parado exatamente à meia-noite de 23 de Junho. Clique no fecho na inspeção 3D.',
     en: "The Viscount's engraved silver hunter-case watch, stopped at midnight on June 23. Click the clasp in 3D inspection.",
@@ -275,10 +381,7 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     pt: 'A convocatória lacrada que atraiu o Dr. Duarte Álvares ao Palácio de Val-da-Névoa.',
     en: 'The crimson-sealed summons that drew Dr. Duarte Álvares to Palácio de Val-da-Névoa.',
   },
-  'item.signo_saimao.name': {
-    pt: 'Amuleto Signo-Saimão',
-    en: 'Silver Signo-Saimão Amulet',
-  },
+  'item.signo_saimao.name': { pt: 'Amuleto Signo-Saimão', en: 'Silver Signo-Saimão Amulet' },
   'item.signo_saimao.desc': {
     pt: 'Talismã português de prata com estrela de cinco pontas, lua crescente e figa. Afasta o olhar da Procissão das Almas.',
     en: 'Traditional Portuguese silver apotropaic talisman with pentalfa star, crescent moon, and figa. Wards off the Procissão das Almas.',
@@ -296,11 +399,52 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     en: "Ward III — Fradinho's Skeleton Key",
   },
   'item.ward_iii.desc': {
-    pt: 'Chave de paletão em latão enegrecido cedida pelo Fradinho apaziguado. Destranca a Porta da Escada de Serviço para o Torreão.',
-    en: 'Tarnished brass skeleton key yielded by the appeased Fradinho. Unlocks the Escada de Serviço door leading toward the Torreão.',
+    pt: 'Chave de paletão cedida pelo Fradinho apaziguado. Destranca a Escada de Serviço para o Saguão e serve como a Terceira Marca do Signo-Saimão.',
+    en: 'Tarnished brass skeleton key yielded by the appeased Fradinho. Unlocks the Escada de Serviço to the Saguão and serves as Ward III for the Signo-Saimão.',
   },
 
-  // Toasts & Feedback
+  // Items — Names & Descriptions (Milestone 2)
+  'item.sino_sao_jorge.name': { pt: 'Sino de São Jorge (Monção)', en: 'Bell of São Jorge (Monção)' },
+  'item.sino_sao_jorge.desc': {
+    pt: 'Campainha de bronze gravada com a efígie de São Jorge. O seu toque ressoa no crânio oco d’A Coca, atordoando-a durante 7 segundos.',
+    en: 'Engraved bronze handbell of São Jorge. Its resonant chime stuns A Coca for 7 seconds inside the vaulted Adega.',
+  },
+  'item.partitura_modinha.name': {
+    pt: 'Partitura de Modinha Oitocentista',
+    en: '19th-Century Modinha Sheet Music',
+  },
+  'item.partitura_modinha.desc': {
+    pt: 'Partitura manuscrita para Piano Erard com a sequência assinalada: Dó – Mi – Sol – Fá – Lá (I · III · V · IV · VI).',
+    en: 'Handwritten score for the Erard Grand Piano marking the harmonic sequence: C – E – G – F – A (I · III · V · IV · VI).',
+  },
+  'item.chave_adega.name': { pt: 'Chave de Ferro da Adega', en: 'Forged-Iron Cellar Key' },
+  'item.chave_adega.desc': {
+    pt: 'Pesada chave de ferro forjado escondida na caixa de ressonância do Piano Erard. Abre a grade do Subsolo no Saguão.',
+    en: 'Heavy forged-iron key hidden inside the Erard Piano soundboard. Unlocks the Subsolo cellar gate off the Saguão.',
+  },
+  'item.alecrim.name': { pt: 'Ramo de Alecrim Fresco', en: 'Fresh Rosemary Sprig (Alecrim)' },
+  'item.alecrim.desc': {
+    pt: 'Erva purificadora da tradição de São João. Colocada com o Pente de Ouro Verdadeiro no rebordo da Cisterna, liberta A Moura Encantada.',
+    en: "Purifying St. John's Eve herb. Placed alongside the Authentic Golden Comb on the Cisterna marble lip, it releases A Moura Encantada.",
+  },
+  'item.ward_i.name': {
+    pt: 'Marca I — O Brinco da Coca',
+    en: 'Ward I — Silver Earring of A Coca',
+  },
+  'item.ward_i.desc': {
+    pt: 'Brinco de prata em filigrana arrancado à orelha esquerda d’A Coca segundo o Rito de Monção. Primeira Marca para o Signo-Saimão do Saguão.',
+    en: "Filigree silver hoop earring severed from A Coca's left ear in the Monção Rite. First Ward for the Saguão Signo-Saimão.",
+  },
+  'item.ward_ii.name': {
+    pt: 'Marca II — A Chave da Cisterna (Pente Abençoado)',
+    en: 'Ward II — Key of the Cistern (Blessed Comb)',
+  },
+  'item.ward_ii.desc': {
+    pt: 'Relíquia abençoada pelas águas serenas de Zuleica após o Desencantamento. Segunda Marca para o Signo-Saimão do Saguão.',
+    en: "Relic blessed by Zuleica's calmed waters after her Desencantamento. Second Ward for the Saguão Signo-Saimão.",
+  },
+
+  // Toasts & Feedback (Milestone 1)
   'toast.contador_segredo_exposed': {
     pt: 'Algo estalou! As gavetas 2 e 4 libertaram a pilastra oculta lateral do Contador.',
     en: 'A spring clicked! Drawers 2 and 4 released the hidden side pilaster of the Contador.',
@@ -389,9 +533,13 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     pt: 'A Porta da Escada de Serviço exige a Marca III — a Chave de Paletão do Fradinho.',
     en: "The Escada de Serviço door requires Ward III — O Fradinho's Brass Skeleton Key.",
   },
+  'toast.escape_opened_saguao': {
+    pt: 'Porta da Escada de Serviço destrancada! Avance para o Saguão Principal do palácio.',
+    en: 'Escada de Serviço door unlocked! Step forward into the Grand Saguão of the palace.',
+  },
   'toast.no_salt_left': {
-    pt: 'Recolha primeiro a Bolsa de Sal Grosso na mesa lateral da Biblioteca.',
-    en: 'Collect the Coarse Sea Salt Pouch from the Library side table first.',
+    pt: 'Recolha primeiro a Bolsa de Sal Grosso ou o Sino de São Jorge.',
+    en: 'Collect the Coarse Sea Salt Pouch or Bell of São Jorge first.',
   },
   'toast.drapes_closed': {
     pt: 'Cortinados de veludo corridos — o luar frio de Sintra foi cortado.',
@@ -402,7 +550,105 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     en: 'Velvet drapes opened — shafts of cold moonlight spill across the room.',
   },
 
-  // Codex Entries
+  // Toasts & Feedback (Milestone 2)
+  'toast.sino_collected': {
+    pt: 'Recolheu o Sino de São Jorge! Use-o nos atalhos (1–4) na Adega para atordoar A Coca.',
+    en: 'Collected the Bell of São Jorge! Ring it from quick-slots (1–4) in the Adega to stun A Coca.',
+  },
+  'toast.relogio_tick': {
+    pt: 'Os ponteiros do Relógio de Caixa Alta avançam com um tique-taque profundo…',
+    en: 'The Grandfather Clock hands advance with a resonant brass chime…',
+  },
+  'toast.relogio_midnight': {
+    pt: 'Meia-Noite de São João! O pêndulo abre-se revelando uma inscrição do Signo-Saimão no Códice.',
+    en: "St. John's Midnight! The pendulum niche opens, logging the Signo-Saimão ritual inscription in your Codex.",
+  },
+  'toast.mirror_draped': {
+    pt: 'Cortina de veludo corrida sobre o espelho tremó — o reflexo de Zuleica dissipa-se.',
+    en: 'Velvet drape pulled over the tremó mirror — Zuleica’s shimmering portal is sealed.',
+  },
+  'toast.mirror_undraped': {
+    pt: 'Cortina afastada — a superfície prateada do espelho volta a ondular.',
+    en: 'Drape pulled aside — the silvered mirror surface begins rippling again.',
+  },
+  'toast.mirror_gaze': {
+    pt: 'Água fria ondula no espelho… puxe a cortina de veludo lateral para selar a aparição de Zuleica!',
+    en: 'Cold water ripples inside the glass… pull the side velvet drape to seal Zuleica’s apparition!',
+  },
+  'toast.piano_wrong': {
+    pt: 'Acorde dissonante… consulte a Partitura de Modinha (Dó · Mi · Sol · Fá · Lá).',
+    en: 'Dissonant chord… check the Modinha Sheet Music (C · E · G · F · A).',
+  },
+  'toast.piano_solved': {
+    pt: 'A Modinha ressoa pelo Salão de Baile! A tampa do Piano Erard abre revelando a Chave de Ferro da Adega!',
+    en: 'The Modinha resonates through the Ballroom! The Erard soundboard unlocks, revealing the Forged-Iron Cellar Key!',
+  },
+  'toast.adega_locked': {
+    pt: 'A grade do Subsolo está trancada. Procure a Chave de Ferro da Adega no Piano Erard do Salão de Baile.',
+    en: 'The Subsolo cellar gate is locked. Find the Forged-Iron Cellar Key inside the Ballroom Erard Piano.',
+  },
+  'toast.adega_unlocked': {
+    pt: 'Grade do Subsolo aberta! Desça com cautela à Adega Abobadada — ouvem-se molas de ferro lá em baixo…',
+    en: 'Subsolo gate unlocked! Descend cautiously into the Vaulted Adega — iron coil springs groan below…',
+  },
+  'toast.adega_mirror_rotated': {
+    pt: 'Espelho Ótico rodado — continue a ajustá-lo até focar a luz no corredor da Lança de São Jorge.',
+    en: 'Optical Mirror rotated — keep adjusting until the beam focuses across the Pike of São Jorge lane.',
+  },
+  'toast.adega_mirror_aligned': {
+    pt: 'Feixe dourado alinhado sobre o corredor da Lança! Toque o Sino de São Jorge quando A Coca se aproximar.',
+    en: 'Golden sanctuary beam locked onto the Pike lane! Ring the Bell of São Jorge when A Coca approaches.',
+  },
+  'toast.coca_bell_stun': {
+    pt: 'O Sino de São Jorge ecoa no crânio d’A Coca! Ela recua atordoada — puxe a Alavanca da Lança agora!',
+    en: "The Bell of São Jorge rings inside A Coca's hollow skull! She reels stunned — pull the Pike Lever now!",
+  },
+  'toast.coca_bell_far': {
+    pt: 'O sino ressoa pelas pedras — aproxime-se mais d’A Coca na Adega para a atordoar.',
+    en: 'The bronze bell echoes through the stone — get closer to A Coca in the Adega to stun her.',
+  },
+  'toast.pike_needs_setup': {
+    pt: 'A Lança de São Jorge precisa primeiro do Espelho Ótico alinhado e d’A Coca atordoada pelo Sino no corredor!',
+    en: 'The Pike of São Jorge requires the Optical Mirror aligned AND A Coca stunned by the Bell in the pike lane!',
+  },
+  'toast.coca_banished': {
+    pt: 'Rito de Monção cumprido! A Lança decepa o brinco esquerdo d’A Coca — recolha a Marca I: O Brinco da Coca!',
+    en: "Monção Rite fulfilled! The spring pike severs A Coca's left silver earring — collect Ward I: Silver Earring of A Coca!",
+  },
+  'toast.coca_lunge_pushback': {
+    pt: 'As mandíbulas d’A Coca estalam na pedra! Recuou por um triz para o limiar da Adega — nada se perdeu.',
+    en: "A Coca's iron jaws snap shut! You scramble back to the Adega threshold — all progress remains intact.",
+  },
+  'toast.cisterna_needs_items': {
+    pt: 'Para libertar Zuleica sem despertar a sua ira, precisa do Pente de Ouro Verdadeiro (do Contador) e de Alecrim (do Salão de Baile).',
+    en: 'To release Zuleica peacefully, bring both the Authentic Golden Comb (from the Contador) and Fresh Rosemary (from the Ballroom).',
+  },
+  'toast.cisterna_ouro_wrath': {
+    pt: 'A ganância desperta a serpente! As águas revoltam-se e empurram-no para a entrada da Cisterna — não toque no Ouro Falso!',
+    en: 'Greed awakens the water-serpent! Surging ripples push you back to the Cisterna archway — leave the Ouro Falso untouched!',
+  },
+  'toast.moura_appeased': {
+    pt: 'O Desencantamento! Zuleica entoa um canto sereno, baixa as águas da Cisterna e oferece a Marca II: A Chave da Cisterna!',
+    en: 'O Desencantamento! Zuleica sings a peaceful lament, drains the Cisterna waters, and yields Ward II: Key of the Cistern!',
+  },
+  'toast.pedestal_needs_ward': {
+    pt: 'Este pedestal do Signo-Saimão aguarda a Marca correspondente.',
+    en: 'This Signo-Saimão pedestal awaits its matching Ward.',
+  },
+  'toast.ward_socketed': {
+    pt: 'Marca encaixada no Signo-Saimão! Uma linha de ouro desperta na pedra lioz.',
+    en: 'Ward socketed into the Signo-Saimão! A golden geometric seam ignites across the lioz stone.',
+  },
+  'toast.portao_unbarred': {
+    pt: 'As Três Marcas ressoam em uníssono! A névoa do solstício estilhaça-se — o Portão Nobre está aberto!',
+    en: 'All Three Wards resonate in unison! The solstice mist shatters — the Portão Nobre is unbarred!',
+  },
+  'toast.portao_sealed': {
+    pt: 'O Portão Nobre está selado pela névoa de São João. Encaixe as 3 Marcas nos pedestais do Signo-Saimão.',
+    en: "The Portão Nobre is sealed by St. John's mist. Socket all 3 Wards into the Signo-Saimão pedestals first.",
+  },
+
+  // Codex Entries (Milestone 1 + Milestone 2)
   'codex.letter_vasconcelos.title': {
     pt: 'Carta de Convocatória — 20 de Junho de 1884',
     en: 'Summons Letter — June 20, 1884',
@@ -435,73 +681,90 @@ export const TRANSLATIONS: Record<string, BilingualText> = {
     pt: 'Encontrado sob a base da Esfera Armilar:\n\n"O painel da Fábrica Viúva Lamego na parede nascente da Biblioteca esconde o trinco da Estante Neo-Manuelina. Restaure a sequência dos oito azulejos numerados (I a VIII) em torno do vazio inferior direito para abrir a Escada de Serviço."',
     en: 'Found beneath the Armillary Sphere base:\n\n"The Viúva Lamego tile panel on the Library’s east wall conceals the latch to the Neo-Manueline Bookcase. Restore the sequence of eight numbered tiles (I–VIII) around the lower-right void to unlock the Escada de Serviço."',
   },
+  'codex.modinha_clue.title': {
+    pt: 'Partitura de Modinha — Piano Erard',
+    en: 'Modinha Sheet Music — Erard Grand Piano',
+  },
+  'codex.modinha_clue.body': {
+    pt: 'Anotação a lápis no Salão de Baile:\n\n"Para libertar a Chave de Ferro da Adega oculta na caixa de ressonância do Piano Erard, toque as cinco teclas assinaladas pela ordem da antiga modinha de Sintra:\n\n  1. Dó (I)  →  2. Mi (III)  →  3. Sol (V)  →  4. Fá (IV)  →  5. Lá (VI)"',
+    en: 'Penciled marginalia in the Ballroom:\n\n"To unlatch the Forged-Iron Cellar Key hidden inside the Erard Piano soundboard, play the five marked keys in the order of the old Sintra modinha:\n\n  1. C4 (I)  →  2. E4 (III)  →  3. G4 (V)  →  4. F4 (IV)  →  5. A4 (VI)"',
+  },
+  'codex.relogio_ritual.title': {
+    pt: 'Inscrição do Signo-Saimão (Relógio de Caixa Alta)',
+    en: 'Signo-Saimão Ritual Note (Grandfather Clock)',
+  },
+  'codex.relogio_ritual.body': {
+    pt: 'Descoberta no pêndulo do Relógio de Caixa Alta do Saguão:\n\n"Para quebrar a névoa de São João sobre o Portão Nobre, restitui as Três Marcas nos pedestais do Signo-Saimão:\n• Marca I: O Brinco da Coca (na Adega — foca o Espelho Ótico, atordoa-a com o Sino de São Jorge e aciona a Lança).\n• Marca II: A Chave da Cisterna (oferece o Pente de Ouro Verdadeiro + Alecrim a Zuleica sem tocar no Ouro Falso).\n• Marca III: A Chave de Paletão do Fradinho."',
+    en: 'Discovered inside the Saguão Grandfather Clock pendulum niche:\n\n"To break St. John’s mist over the Portão Nobre, restore the Three Wards to the Signo-Saimão pedestals:\n• Ward I: Silver Earring of A Coca (in the Adega — align the Optical Mirror, stun her with the Bell of São Jorge, and pull the Pike Lever).\n• Ward II: Key of the Cistern (offer the Authentic Golden Comb + Rosemary to Zuleica without touching the Ouro Falso).\n• Ward III: Fradinho’s Brass Skeleton Key."',
+  },
 
   // Bestiary Entries (All 5 Portuguese Folklore Antagonists!)
   'codex.bestiary_fradinho.title': {
-    pt: 'O Fradinho da Mão Furada (Ativo nesta Ala)',
-    en: 'O Fradinho da Mão Furada (Active in This Wing)',
+    pt: 'O Fradinho da Mão Furada (Biblioteca & Gabinete)',
+    en: 'O Fradinho da Mão Furada (Library & Cabinet)',
   },
   'codex.bestiary_fradinho.body': {
     pt: 'Duende doméstico do folclore português (documentado por Teófilo Braga e Leite de Vasconcelos). Enverga burel franciscano roto e um carapuço vermelho pontiagudo, com um furo circular em brasa atravessando-lhe a palma esquerda.\n\n• Comportamento: Escoa-se por fechaduras destapadas, esconde artefactos e desalinhará mecanismos.\n• Contramedidas: Vede fechaduras com Selo de Cera Carmesim; espalhe Sal Grosso (cai de joelhos num ciclo de contagem pois os grãos caem pela mão furada); ofereça Migas em Vinho do Porto na lareira para obter a Marca III.',
     en: 'Iconic Portuguese household imp (documented by Teófilo Braga & Leite de Vasconcelos). Wears tattered Franciscan burel and an oversized vivid crimson pointed hood, bearing a glowing circular ember hole straight through his left palm.\n\n• Behavior: Slips through unsealed keyholes, rattles cabinets, and scrambles dials.\n• Counterplay: Plug keyholes with Crimson Sealing Wax; scatter Coarse Salt (locks him in an endless counting loop as salt pours through his pierced hand); offer Migas & Port Wine at the hearth to claim Ward III.',
   },
-  'codex.bestiary_moura.title': {
-    pt: 'A Moura Encantada — "Zuleica"',
-    en: 'A Moura Encantada — "Zuleica"',
-  },
-  'codex.bestiary_moura.body': {
-    pt: 'Espírito liminar das águas da Cisterna de Silves, evocada na Noite de São João. Flutua em seda encharcada penteando cabelos negros com um Pente de Ouro.\n\n• Perigo: Deixa armadilhas de Ouro Falso que cintilam sem marca de ourives.\n• Contramedidas: Inspecione sempre ouro suspeito em 3D antes de o recolher; cubra espelhos tremó; devolva o verdadeiro Pente de Ouro com Alecrim na Cisterna (Ato II/III).',
-    en: 'Liminal water-spirit from Silves’ Moorish cistern, awakening on St. John’s Eve in waterlogged silk with a golden comb.\n\n• Hazard: Leaves gleaming Ouro Falso traps lacking hallmarks.\n• Counterplay: Always inspect suspicious gold in 3D before taking it; drape gilded tremó mirrors; return her authentic Golden Comb with Rosemary at the Cisterna.',
-  },
   'codex.bestiary_coca.title': {
-    pt: 'A Coca de Val-da-Névoa',
-    en: 'A Coca de Val-da-Névoa',
+    pt: 'A Coca de Val-da-Névoa (Ativa na Adega)',
+    en: 'A Coca de Val-da-Névoa (Active in Adega)',
   },
   'codex.bestiary_coca.body': {
-    pt: 'Dragão processional da Festa da Coca de Monção (Corpo de Deus), fundido com escamas fluviais na Adega do Subsolo. Mandíbula articulada a molas de ferro e brinco de prata na orelha esquerda.\n\n• Contramedidas: Abrigue-se em nichos escuros, atordoe com o Sino de São Jorge e atinja o seu brinco de prata para conquistar a Marca I.',
-    en: 'Processional dragon from Monção’s Festa da Coca, fused with wet river scales in the vaulted Adega cellar. Features iron-spring jaws and a tarnished silver hoop earring.\n\n• Counterplay: Duck into dark alcoves, stun with the Bell of São Jorge, and sever its silver earring to claim Ward I.',
+    pt: 'Dragão processional da secular Festa da Coca de Monção (Corpo de Deus), fundido com escamas fluviais na Adega do Subsolo. Corpo articulado de lona e arcos de castanheiro, mandíbula a molas de ferro e brinco de prata em filigrana na orelha esquerda.\n\n• Comportamento: Patrulha o corredor abobadado; ataca em linha reta se detetar luz forte ou passos apressados.\n• Contramedidas: Abrigue-se atrás das pipas de vinho; alinhe o Espelho Ótico, atordoe-a por 7s tocando o Sino de São Jorge (recolhido no Saguão) e puxe a Alavanca da Lança de São Jorge para cortar o seu brinco e conquistar a Marca I.',
+    en: 'Processional dragon from Monção’s centuries-old Festa da Coca, fused with wet river scales inside the vaulted Adega cellar. Features an articulated canvas-and-barrel-hoop spine, iron-spring snapping jaw, and a filigree silver hoop earring in its left ear.\n\n• Behavior: Patrols the barrel-vaulted aisle; coils and lunges in a straight line toward bright lantern light.\n• Counterplay: Shelter in oak wine-cask alcoves; align the Optical Mirror, stun her for 7s by ringing the Bell of São Jorge (from the Saguão), and pull the Pike Lever to sever her earring and claim Ward I.',
+  },
+  'codex.bestiary_moura.title': {
+    pt: 'A Moura Encantada — "Zuleica" (Salão & Cisterna)',
+    en: 'A Moura Encantada — "Zuleica" (Ballroom & Cistern)',
+  },
+  'codex.bestiary_moura.body': {
+    pt: 'Espírito liminar das águas da Cisterna de Silves, evocada na Noite de São João. Flutua em seda marfim encharcada com cáusticas esmeralda-ouro e manifesta-se nos espelhos tremó do Salão de Baile.\n\n• Perigo: Deixa armadilhas de Ouro Falso que cintilam sem marca de ourives; tocar-lhes desperta a sua forma de serpente aquática.\n• Contramedidas: Corra as cortinas sobre os espelhos do Salão de Baile; rejeite o Ouro Falso; ofereça o verdadeiro Pente de Ouro (do Contador) e Alecrim fresco (do Salão de Baile) no rebordo de mármore da Cisterna para a libertar e receber a Marca II.',
+    en: 'Liminal water-spirit from Silves’ Moorish cistern, awakening on St. John’s Eve in waterlogged ivory-gold silk with emerald caustics and haunting the Ballroom’s gilded tremó mirrors.\n\n• Hazard: Leaves gleaming Ouro Falso traps lacking goldsmith marks; touching them awakens her coiling water-serpent wrath.\n• Counterplay: Drape the Ballroom mirrors with velvet curtains; leave Ouro Falso untouched; place her authentic Golden Comb (from the Contador) and fresh Rosemary (from the Ballroom) on the Cisterna marble lip to release her and receive Ward II.',
   },
   'codex.bestiary_lobisomem.title': {
     pt: 'O Lobisomem — Dom Afonso, O Sétimo Filho',
     en: 'O Lobisomem — Dom Afonso, The Seventh Son',
   },
   'codex.bestiary_lobisomem.body': {
-    pt: 'Sétimo filho varão do Visconde, fadado após erro no baptismo a correr sete adros sob o luar. Corre pelo Salão de Baile e Torreão arrastando uma algema partida que faz faíscas na pedra.\n\n• Contramedidas: Corra os cortinados de veludo para cortar o luar; quebre o fado queimando a sua casaca virada do avesso ou fazendo-lhe sangue com uma lanceta de prata (Marca IV).',
-    en: 'The Viscount’s seventh consecutive son, cursed after a botched baptism to run seven churchyards under moonlight. Stalks the Ballroom and Torreão dragging a sparking iron wrist-chain.\n\n• Counterplay: Pull velvet drapes shut to cut moonlight; break his fado by burning his inverted frock coat or drawing blood with a silver lancet (Ward IV).',
+    pt: 'Sétimo filho varão do Visconde, fadado após erro no baptismo a correr sete adros sob o luar. Corre pelo Salão de Baile e Torreão arrastando uma algema partida que faz faíscas na pedra.\n\n• Contramedidas: Corra os cortinados de veludo para cortar o luar; quebre o fado queimando a sua casaca virada do avesso ou fazendo-lhe sangue com uma lanceta de prata (Marca IV — Ato III).',
+    en: 'The Viscount’s seventh consecutive son, cursed after a botched baptism to run seven churchyards under moonlight. Stalks the upper wings and Torreão dragging a sparking iron wrist-chain.\n\n• Counterplay: Pull velvet drapes shut to cut moonlight; break his fado by burning his inverted frock coat or drawing blood with a silver lancet (Ward IV — Act III).',
   },
   'codex.bestiary_procissao.title': {
     pt: 'A Procissão das Almas — "A Companha"',
     en: 'A Procissão das Almas — "A Companha"',
   },
   'codex.bestiary_procissao.body': {
-    pt: 'Cortejo espectral do Padre Baltazar e criados da casa emergindo da Cripta e Capela com círios que derretem em fémures humanos a arder em chama ciano-violeta.\n\n• Contramedidas: Apague o candeeiro de azeite e desvie o olhar; proteja-se com o Amuleto Signo-Saimão ou círculo de sal; toque o Sino da Capela três vezes com alecrim ardente (Marca V).',
-    en: 'Spectral penitent column of Padre Baltazar and retainers gliding up from the Crypt and Chapel bearing tallow tapers melting into burning human femurs.\n\n• Counterplay: Snuff your oil lantern and avert your gaze; shelter with the silver Signo-Saimão amulet or salt circle; toll the Chapel Bell thrice with burning rosemary (Ward V).',
+    pt: 'Cortejo espectral do Padre Baltazar e criados da casa emergindo da Cripta e Capela com círios que derretem em fémures humanos a arder em chama ciano-violeta.\n\n• Contramedidas: Apague o candeeiro de azeite e desvie o olhar; proteja-se com o Amuleto Signo-Saimão ou círculo de sal; toque o Sino da Capela três vezes com alecrim ardente (Marca V — Ato III).',
+    en: 'Spectral penitent column of Padre Baltazar and retainers gliding up from the Crypt and Chapel bearing tallow tapers melting into burning human femurs.\n\n• Counterplay: Snuff your oil lantern and avert your gaze; shelter with the silver Signo-Saimão amulet or salt circle; toll the Chapel Bell thrice with burning rosemary (Ward V — Act III).',
   },
   'codex.blueprint_overview.title': {
-    pt: 'Planta do Palácio de Val-da-Névoa (4 Pisos)',
-    en: 'Blueprint of Palácio de Val-da-Névoa (4 Tiers)',
+    pt: 'Planta do Palácio de Val-da-Névoa (Marco 2 — 7 Espaços)',
+    en: 'Blueprint of Palácio de Val-da-Névoa (Milestone 2 — 7 Spaces)',
   },
   'codex.blueprint_overview.body': {
-    pt: '• Piso 4 — Torreão / Miradouro / Sótão (Esfera Armilar Mestre)\n• Piso 3 — Andar Nobre: Escadaria Nobre → Sala Azul → Salão de Baile → Sala de Jantar · [ALA ATUAL: Biblioteca ↔ Gabinete de Curiosidades → Escada de Serviço]\n• Piso 2 — Piso Térreo: Saguão (Signo-Saimão), Capela Privada, Jardim de Inverno, Cozinha & Corredor de Criados\n• Piso 1 — Subsolo: Adega, Cisterna Subterrânea, Cripta Familiar & Túnel de Fuga',
-    en: '• Level 4 — Torreão / Miradouro / Sótão (Master Armillary Sphere)\n• Level 3 — Andar Nobre: Grand Staircase → Sala Azul → Ballroom → Dining Room · [CURRENT WING: Library ↔ Cabinet of Curiosities → Escada de Serviço]\n• Level 2 — Ground Floor: Saguão (Signo-Saimão), Private Chapel, Winter Garden, Kitchen & Servants’ Corridor\n• Level 1 — Subsolo: Vaulted Adega, Underground Cistern, Family Crypt & Escape Tunnel',
+    pt: '• Andar Nobre / Piso Térreo: Biblioteca ↔ Gabinete de Curiosidades → Escada de Serviço → Saguão Principal (Signo-Saimão & Portão Nobre) ↔ Salão de Baile (Piano Erard & Espelhos Tremó)\n• Subsolo (via Grade da Adega no Saguão): Adega Abobadada (A Coca & Lança de São Jorge) ↔ Cisterna Subterrânea (A Moura Encantada "Zuleica")\n• Alas Futuras (Marco 3): Capela Privada, Cripta Familiar, Aposentos (Sala Verde) & Torreão/Observatório.',
+    en: '• Noble & Ground Floors: Library ↔ Cabinet of Curiosities → Escada de Serviço → Grand Saguão (Signo-Saimão & Portão Nobre) ↔ Ballroom (Erard Piano & Tremó Mirrors)\n• Subsolo (via Cellar Gate in Saguão): Vaulted Adega (A Coca & Pike of São Jorge) ↔ Underground Cistern (A Moura Encantada "Zuleica")\n• Upcoming Wings (Milestone 3): Private Chapel, Family Crypt, Noble Chambers (Sala Verde) & Torreão Observatory.',
   },
 
-  // Victory Screen
+  // Victory Screen (Milestone 2 — Portão Nobre Dawn Escape)
   'victory.title': {
-    pt: 'A Escada de Serviço Abre-se!',
-    en: 'The Hidden Passage Opens!',
+    pt: 'A Aurora de São João!',
+    en: "St. John's Day Dawn!",
   },
   'victory.subtitle': {
-    pt: 'Ato II Concluído — Marca III Conquistada',
-    en: 'Act II Complete — Ward III Claimed',
+    pt: 'Portão Nobre Libertado — As Três Marcas do Signo-Saimão Restauradas',
+    en: 'Portão Nobre Unbarred — All Three Wards Restored to the Signo-Saimão',
   },
   'victory.body': {
-    pt: 'Com O Fradinho da Mão Furada apaziguado pelo antigo pacto das migas e o Silhar de Azulejos restaurado, o Dr. Duarte Álvares atravessa a Estante Neo-Manuelina rumo à estreita Escada de Serviço. Acima, na bruma de Sintra, o Torreão aguarda a próxima badalada…',
-    en: 'With O Fradinho da Mão Furada pacified by the old migas pact and the Azulejo mosaic restored, Dr. Duarte Álvares steps past the Neo-Manueline Bookcase into the narrow Escada de Serviço. Above in the Sintra mist, the Torreão awaits the next midnight toll…',
+    pt: 'Com O Fradinho apaziguado pelas migas, A Coca vencida pelo Rito de Monção e Zuleica libertada nas águas da Cisterna, as Três Marcas reacendem o Signo-Saimão do Saguão. A névoa do solstício estilhaça-se e o Dr. Duarte Álvares atravessa o Portão Nobre para a primeira luz dourada sobre a Serra de Sintra!',
+    en: "With O Fradinho pacified by the migas pact, A Coca banished by the Monção Rite, and Zuleica freed in the Cisterna waters, all Three Wards ignite the Saguão's Signo-Saimão. The solstice mist shatters and Dr. Duarte Álvares steps through the wrought-iron Portão Nobre into the golden dawn over Sintra!",
   },
   'victory.stat_time': { pt: 'Tempo Decorrido', en: 'Time Elapsed' },
-  'victory.stat_puzzles': { pt: 'Mecanismos Resolvidos', en: 'Mechanisms Solved' },
+  'victory.stat_puzzles': { pt: 'Mecanismos & Ritos', en: 'Puzzles & Rites' },
   'victory.stat_codex': { pt: 'Entradas no Códice', en: 'Codex Entries Found' },
+  'victory.stat_wards': { pt: 'Marcas Restauradas', en: 'Wards Restored' },
   'victory.play_again': { pt: 'Jogar Novamente', en: 'Play Again' },
 };
 

@@ -46,14 +46,32 @@ export class LightingManager {
   private chandelierLight: THREE.PointLight;
   private gabineteCandleFill: THREE.PointLight;
 
+  // Milestone 2 atmospheric lights (all castShadow = false so shadow casters remain strictly <= 2!)
+  private saguaoChandelierLight: THREE.PointLight;
+  private saguaoMistLight: THREE.PointLight;
+  private saguaoMedallionLight: THREE.PointLight;
+  private salaoMoonFill: THREE.PointLight;
+  private salaoChandelierLight: THREE.PointLight;
+  private salaoMirrorGlow: THREE.PointLight;
+  private adegaStairLight: THREE.PointLight;
+  private adegaVaultLightE: THREE.PointLight;
+  private adegaVaultLightW: THREE.PointLight;
+  private cisternaCausticLight: THREE.PointLight;
+  private cisternaWellLight: THREE.PointLight;
+
   private currentLanternIntensity = LANTERN_PRESETS.standard.intensity;
   private currentLanternDistance = LANTERN_PRESETS.standard.distance;
   private currentFlameScale = 1.0;
   private bibMoonCurrent = 1.0;
   private gabMoonCurrent = 1.0;
+  private salaoMoonCurrent = 1.0;
 
   private readonly warmColor = new THREE.Color(0xffb862);
   private readonly mouraColor = new THREE.Color(0x52d6a4);
+  private readonly mistColor = new THREE.Color(0x88c4ff);
+  private readonly dawnColor = new THREE.Color(0xffd27a);
+  private readonly emeraldCaustic = new THREE.Color(0x34d4a2);
+  private readonly goldCaustic = new THREE.Color(0xecc464);
   private readonly tempColor = new THREE.Color();
 
   constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, palace: PalaceRefs) {
@@ -112,6 +130,54 @@ export class LightingManager {
     this.gabineteCandleFill = new THREE.PointLight(0xffbe74, 1.25, 10.5, 1.6);
     this.gabineteCandleFill.position.set(-7.3, 2.95, 0.65);
     scene.add(this.gabineteCandleFill);
+
+    // 7. Milestone 2: Saguão Principal (warm chandelier + solstice mist / dawn glow + medallion)
+    this.saguaoChandelierLight = new THREE.PointLight(0xffcc84, 2.25, 17.0, 1.4);
+    this.saguaoChandelierLight.position.set(9.1, 4.1, 6.8);
+    scene.add(this.saguaoChandelierLight);
+
+    this.saguaoMistLight = new THREE.PointLight(0x88c4ff, 2.3, 10.5, 1.5);
+    this.saguaoMistLight.position.set(9.1, 2.25, 11.0);
+    scene.add(this.saguaoMistLight);
+
+    this.saguaoMedallionLight = new THREE.PointLight(0xf0c258, 0.75, 6.5, 1.7);
+    this.saguaoMedallionLight.position.set(9.1, 0.55, 6.8);
+    scene.add(this.saguaoMedallionLight);
+
+    // 8. Milestone 2: Salão de Baile (silver Sintra moonlight + ballroom chandelier + mirror shimmer)
+    this.salaoMoonFill = new THREE.PointLight(0x98bef6, 2.15, 14.5, 1.4);
+    this.salaoMoonFill.position.set(20.1, 3.7, 3.25);
+    scene.add(this.salaoMoonFill);
+
+    this.salaoChandelierLight = new THREE.PointLight(0xffcb80, 2.35, 18.0, 1.35);
+    this.salaoChandelierLight.position.set(20.4, 4.45, 7.2);
+    scene.add(this.salaoChandelierLight);
+
+    this.salaoMirrorGlow = new THREE.PointLight(0x58c8b0, 0.95, 9.5, 1.6);
+    this.salaoMirrorGlow.position.set(20.1, 2.35, 2.7);
+    scene.add(this.salaoMirrorGlow);
+
+    // 9. Milestone 2: Subsolo Stairs & Adega Abobadada (dim warm amber vault sconces)
+    this.adegaStairLight = new THREE.PointLight(0xffa954, 1.5, 9.0, 1.6);
+    this.adegaStairLight.position.set(1.1, -0.35, 8.2);
+    scene.add(this.adegaStairLight);
+
+    this.adegaVaultLightE = new THREE.PointLight(0xffa64d, 1.85, 11.5, 1.6);
+    this.adegaVaultLightE.position.set(-5.6, -1.05, 8.2);
+    scene.add(this.adegaVaultLightE);
+
+    this.adegaVaultLightW = new THREE.PointLight(0xffa248, 1.75, 11.5, 1.6);
+    this.adegaVaultLightW.position.set(-12.4, -1.05, 8.2);
+    scene.add(this.adegaVaultLightW);
+
+    // 10. Milestone 2: Cisterna Subterrânea (animated emerald-gold water caustics & wellhead pulse)
+    this.cisternaCausticLight = new THREE.PointLight(0x34d4a2, 2.55, 16.5, 1.35);
+    this.cisternaCausticLight.position.set(-21.6, -1.35, 8.2);
+    scene.add(this.cisternaCausticLight);
+
+    this.cisternaWellLight = new THREE.PointLight(0x7be8be, 1.65, 9.5, 1.5);
+    this.cisternaWellLight.position.set(-22.2, -1.9, 8.2);
+    scene.add(this.cisternaWellLight);
   }
 
   update(dt: number, elapsed: number): void {
@@ -173,15 +239,18 @@ export class LightingManager {
     // --- 2. Sintra Moonlight Dynamically Dimmed by Velvet Cortinados ---
     const bibTarget = state.puzzles.bibliotecaDrapesClosed ? 0.06 : 1.0;
     const gabTarget = state.puzzles.gabineteDrapesClosed ? 0.06 : 1.0;
+    const salaoTarget = state.puzzles.salaoWindowDrapesClosed ? 0.08 : 1.0;
     this.bibMoonCurrent = THREE.MathUtils.lerp(this.bibMoonCurrent, bibTarget, Math.min(1, dt * 4.5));
     this.gabMoonCurrent = THREE.MathUtils.lerp(this.gabMoonCurrent, gabTarget, Math.min(1, dt * 4.5));
+    this.salaoMoonCurrent = THREE.MathUtils.lerp(this.salaoMoonCurrent, salaoTarget, Math.min(1, dt * 4.5));
 
     this.bibMoonSpot.intensity = 5.2 * this.bibMoonCurrent;
     this.bibMoonFill.intensity = 1.35 * this.bibMoonCurrent;
     this.gabMoonSpot.intensity = 4.8 * this.gabMoonCurrent;
     this.gabMoonFill.intensity = 1.25 * this.gabMoonCurrent;
+    this.salaoMoonFill.intensity = 2.15 * this.salaoMoonCurrent;
 
-    // --- 3. Fireplace Hearth & Chandelier Warm Flicker ---
+    // --- 3. Fireplace Hearth, Chandeliers & Milestone 2 Room Atmospheres ---
     const hearthNoise = layeredFlameNoise(elapsed * 0.85 + 9.1);
     const hearthAmp = reducedFlicker ? 0.04 : 0.24;
     this.palace.hearthEmberLight.intensity = 2.45 * (1 + hearthNoise * hearthAmp);
@@ -189,6 +258,62 @@ export class LightingManager {
     const chandAmp = reducedFlicker ? 0.015 : 0.06;
     this.chandelierLight.intensity = 1.85 * (1 + perlin1D(elapsed * 1.9) * chandAmp);
     this.gabineteCandleFill.intensity = 1.25 * (1 + perlin1D(elapsed * 1.6 + 5) * chandAmp);
+    this.saguaoChandelierLight.intensity = 2.25 * (1 + perlin1D(elapsed * 1.5 + 11) * chandAmp);
+    this.salaoChandelierLight.intensity = 2.35 * (1 + perlin1D(elapsed * 1.7 + 19) * chandAmp);
+
+    // Saguão solstice mist -> golden dawn transition & Ward medallion pulse
+    const socketedCount = state.puzzles.wardsSocketed.filter(Boolean).length;
+    const medPulse = reducedFlicker ? 0 : Math.sin(elapsed * 2.2) * 0.14;
+    this.saguaoMedallionLight.intensity = 0.65 + socketedCount * 0.85 + medPulse;
+
+    if (state.puzzles.portaoUnbarred) {
+      this.saguaoMistLight.color.lerp(this.dawnColor, Math.min(1, dt * 3));
+      this.saguaoMistLight.intensity = THREE.MathUtils.lerp(this.saguaoMistLight.intensity, 3.8, Math.min(1, dt * 3));
+    } else {
+      this.saguaoMistLight.color.lerp(this.mistColor, Math.min(1, dt * 3));
+      const mistWave = reducedFlicker ? 0 : Math.sin(elapsed * 1.8) * 0.25;
+      this.saguaoMistLight.intensity = 2.25 + mistWave;
+    }
+
+    // Salão de Baile Tremó mirror shimmer & subtle liquid-mercury UV drift
+    const undrapedCount =
+      (state.puzzles.mirrorsDraped[0] ? 0 : 1) + (state.puzzles.mirrorsDraped[1] ? 0 : 1);
+    const mirrorPulse = reducedFlicker ? 0 : Math.sin(elapsed * 2.4) * 0.15;
+    this.salaoMirrorGlow.intensity = undrapedCount * 0.48 + (undrapedCount > 0 ? mirrorPulse : 0);
+
+    if (!reducedFlicker) {
+      const m1Mat = this.palace.salaoMirror1Surface.material;
+      if (m1Mat instanceof THREE.MeshPhysicalMaterial && m1Mat.map && !state.puzzles.mirrorsDraped[0]) {
+        m1Mat.map.offset.y = (elapsed * 0.04) % 1;
+      }
+      const m2Mat = this.palace.salaoMirror2Surface.material;
+      if (m2Mat instanceof THREE.MeshPhysicalMaterial && m2Mat.map && !state.puzzles.mirrorsDraped[1]) {
+        m2Mat.map.offset.y = (-elapsed * 0.036) % 1;
+      }
+    }
+
+    // Adega dim warm vault sconces flicker
+    const sconceAmp = reducedFlicker ? 0.03 : 0.16;
+    this.adegaStairLight.intensity = 1.5 * (1 + perlin1D(elapsed * 2.1 + 3) * sconceAmp);
+    this.adegaVaultLightE.intensity = 1.85 * (1 + layeredFlameNoise(elapsed * 0.9 + 21) * sconceAmp);
+    this.adegaVaultLightW.intensity = 1.75 * (1 + layeredFlameNoise(elapsed * 0.95 + 37) * sconceAmp);
+
+    // Cisterna animated emerald-gold caustic light pulse & scrolling water plane UVs
+    const causticPhase = reducedFlicker ? 0.35 : (Math.sin(elapsed * 1.45) + 1) * 0.5;
+    const goldBlend = state.puzzles.mouraAppeased ? 0.82 : 0.25 + causticPhase * 0.35;
+    this.tempColor.copy(this.emeraldCaustic).lerp(this.goldCaustic, goldBlend);
+    this.cisternaCausticLight.color.copy(this.tempColor);
+    this.cisternaCausticLight.intensity =
+      (state.puzzles.mouraAppeased ? 2.9 : 2.35) + (reducedFlicker ? 0 : Math.sin(elapsed * 2.3) * 0.35);
+    this.cisternaWellLight.color.copy(this.tempColor);
+    this.cisternaWellLight.intensity = 1.55 + (reducedFlicker ? 0 : Math.cos(elapsed * 1.9) * 0.22);
+
+    const waterMat = this.palace.cisternaWaterMesh.material;
+    if (waterMat instanceof THREE.MeshPhysicalMaterial && waterMat.map) {
+      const speed = reducedFlicker ? 0.008 : 0.028;
+      waterMat.map.offset.x = (elapsed * speed) % 1;
+      waterMat.map.offset.y = (elapsed * speed * 0.65) % 1;
+    }
 
     // --- 4. Candle Flames Subtle Dance ---
     if (!reducedFlicker) {
@@ -200,16 +325,19 @@ export class LightingManager {
       }
     }
 
-    // --- 5. Slowly Drifting Moonlight Dust Motes ---
+    // --- 5. Slowly Drifting Moonlight Dust Motes (Upper Floor & Cisterna) ---
     const posAttr = this.palace.dustMotes.geometry.getAttribute('position');
     if (posAttr instanceof THREE.BufferAttribute) {
       const arr = posAttr.array as Float32Array;
       for (let i = 0; i < posAttr.count; i++) {
         const idx = i * 3;
+        const isSubsolo = arr[idx] < -15.0;
         arr[idx] += Math.sin(elapsed * 0.35 + i) * dt * 0.018;
         arr[idx + 1] += dt * 0.022;
         arr[idx + 2] += Math.cos(elapsed * 0.28 + i * 1.3) * dt * 0.016;
-        if (arr[idx + 1] > 4.65) {
+        if (isSubsolo) {
+          if (arr[idx + 1] > 0.9) arr[idx + 1] = -2.8;
+        } else if (arr[idx + 1] > 4.65) {
           arr[idx + 1] = 0.4;
         }
       }

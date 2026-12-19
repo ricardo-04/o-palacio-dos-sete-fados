@@ -52,7 +52,7 @@ export class InteractionSystem {
     this.palace = palace;
 
     this.raycaster.layers.set(LAYER_INTERACTABLE);
-    this.raycaster.far = 4.2;
+    this.raycaster.far = 4.8;
   }
 
   update(dt: number): void {
@@ -121,7 +121,7 @@ export class InteractionSystem {
       if (hit.distance > maxDist) continue;
 
       // Verify no solid wall or closed bookcase occludes this interactable
-      if (this.isOccludedByWall(hit.distance, config.object)) {
+      if (this.isOccludedByWall(hit.distance, hit.point, config.object)) {
         continue;
       }
 
@@ -153,7 +153,11 @@ export class InteractionSystem {
     return null;
   }
 
-  private isOccludedByWall(targetDistance: number, targetObject: THREE.Object3D): boolean {
+  private isOccludedByWall(
+    targetDistance: number,
+    hitPoint: THREE.Vector3,
+    targetObject: THREE.Object3D
+  ): boolean {
     const ray = this.raycaster.ray;
     this.tempBox.setFromObject(targetObject);
     this.tempBox.getCenter(this.targetCenter);
@@ -163,12 +167,18 @@ export class InteractionSystem {
       if (!collider.active) continue;
 
       // Only full-height structural walls/bookcases/doors occlude line of sight
-      // (low desks, stands, and tables shouldn't block props resting on top of them)
+      // (low desks, pianos, stands, and tables shouldn't block props resting on top of them)
       const height = collider.box.max.y - collider.box.min.y;
       if (height < 2.0) continue;
 
-      // If the target itself sits inside or flush against this collider, skip self-occlusion
-      if (collider.box.containsPoint(this.targetCenter)) continue;
+      // If the target itself or the exact ray hit point sits inside/flush with this collider
+      // (e.g. closed doors, wall-mounted mirrors/drapes, grandfather clock), skip self-occlusion
+      if (
+        collider.box.containsPoint(this.targetCenter) ||
+        collider.box.distanceToPoint(hitPoint) < 0.08
+      ) {
+        continue;
+      }
 
       const hitPt = ray.intersectBox(collider.box, this.rayHitPoint);
       if (hitPt) {

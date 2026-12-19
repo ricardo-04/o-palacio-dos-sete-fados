@@ -494,6 +494,184 @@ export function createInspectableMesh(itemId: ItemId, textures: PalaceTextures):
       group.add(bow, emberRing, shaft, wardA, wardB);
       break;
     }
+
+    case ITEM_IDS.SINO_SAO_JORGE: {
+      // Engraved cast-bronze handbell of São Jorge (Monção)
+      const bronze = makeBrassMaterial(0xb68638, 0.32, 0.86);
+      const bellSkirt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.072, 0.095, 24, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: 0xb68638,
+          roughness: 0.3,
+          metalness: 0.86,
+          side: THREE.DoubleSide,
+        })
+      );
+      bellSkirt.position.y = -0.01;
+      const bellCrown = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), bronze);
+      bellCrown.position.y = 0.037;
+      const lipRim = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.007, 10, 28), bronze);
+      lipRim.rotation.x = Math.PI / 2;
+      lipRim.position.y = -0.056;
+      const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), brass);
+      clapper.position.y = -0.052;
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.015, 0.11, 14), wood);
+      handle.position.y = 0.125;
+      const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 12), brass);
+      pommel.position.y = 0.184;
+      // Embossed St. George cross emblem on front of bell
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.036, 0.006), brass);
+      crossV.position.set(0, -0.008, 0.056);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.008, 0.006), brass);
+      crossH.position.set(0, -0.002, 0.056);
+      group.add(bellSkirt, bellCrown, lipRim, clapper, handle, pommel, crossV, crossH);
+      break;
+    }
+
+    case ITEM_IDS.PARTITURA_MODINHA: {
+      // 19th-Century Modinha Sheet Music clearly displaying Dó · Mi · Sol · Fá · Lá
+      const sheetMat = new THREE.MeshStandardMaterial({
+        map: textures.modinhaSheet,
+        roughness: 0.82,
+        metalness: 0.02,
+      });
+      const frontPage = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.31, 0.005), sheetMat);
+      const backCover = new THREE.Mesh(
+        new THREE.BoxGeometry(0.256, 0.316, 0.004),
+        new THREE.MeshStandardMaterial({ color: 0x4d141c, roughness: 0.85 })
+      );
+      backCover.position.z = -0.0045;
+      const noteBeacon = makeHotspotBeacon(0.022, 0xffd27a);
+      noteBeacon.position.set(0, 0.02, 0.012);
+      noteBeacon.userData.hotspotId = 'modinha_notes';
+      group.add(frontPage, backCover, noteBeacon);
+      break;
+    }
+
+    case ITEM_IDS.CHAVE_ADEGA: {
+      // Heavy forged-iron 19th-c Subsolo cellar key
+      const iron = makeDarkIronMaterial();
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.012, 12, 24), iron);
+      bow.position.y = 0.088;
+      const crossBar = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.012, 0.012), iron);
+      crossBar.position.y = 0.088;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.18, 14), iron);
+      shaft.position.y = -0.045;
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 14), iron);
+      collar.position.y = 0.03;
+      const bit1 = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.022, 0.012), iron);
+      bit1.position.set(0.03, -0.098, 0);
+      const bit2 = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.018, 0.012), iron);
+      bit2.position.set(0.023, -0.128, 0);
+      group.add(bow, crossBar, shaft, collar, bit1, bit2);
+      break;
+    }
+
+    case ITEM_IDS.ALECRIM: {
+      // Aromatic St. John's Eve fresh rosemary sprig bundle tied with crimson ribbon
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x5c4228, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0x3a6b47,
+        emissive: 0x102818,
+        emissiveIntensity: 0.25,
+        roughness: 0.78,
+      });
+      const flowerMat = new THREE.MeshStandardMaterial({ color: 0x8fa6e0, roughness: 0.6 });
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.007, 8, 18), velvetCrimson);
+      ribbon.rotation.x = Math.PI / 2;
+      ribbon.position.y = -0.04;
+      group.add(ribbon);
+
+      const sprigAngles = [-0.24, -0.08, 0.08, 0.24];
+      sprigAngles.forEach((ang, sIdx) => {
+        const sprig = new THREE.Group();
+        sprig.rotation.z = ang;
+        sprig.rotation.x = (sIdx % 2 === 0 ? 1 : -1) * 0.1;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.22, 8), stemMat);
+        stem.position.y = 0.02;
+        sprig.add(stem);
+        for (let k = 0; k < 7; k++) {
+          const ly = -0.03 + k * 0.026;
+          for (const side of [-1, 1]) {
+            const needle = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.032, 6), leafMat);
+            needle.position.set(side * 0.014, ly, (k % 2 === 0 ? 1 : -1) * 0.006);
+            needle.rotation.z = -side * 0.85;
+            sprig.add(needle);
+          }
+          if (k === 5 || k === 6) {
+            const bud = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), flowerMat);
+            bud.position.set(0, ly + 0.008, 0.01);
+            sprig.add(bud);
+          }
+        }
+        group.add(sprig);
+      });
+      break;
+    }
+
+    case ITEM_IDS.WARD_I: {
+      // Ward I: O Brinco da Coca — Viana/Minho filigree silver crescent hoop earring
+      const filigreeSilver = new THREE.MeshStandardMaterial({
+        color: 0xe6e8ee,
+        emissive: 0x4a3820,
+        emissiveIntensity: 0.35,
+        metalness: 0.94,
+        roughness: 0.16,
+      });
+      const outerHoop = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.01, 14, 36), filigreeSilver);
+      const innerHoop = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.005, 10, 28), filigreeSilver);
+      const amberBeadMat = new THREE.MeshStandardMaterial({
+        color: 0xffb347,
+        emissive: 0xd97a16,
+        emissiveIntensity: 0.95,
+        roughness: 0.2,
+        metalness: 0.4,
+      });
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI * 0.2 + (i / 8) * Math.PI * 1.6;
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), i === 4 ? amberBeadMat : filigreeSilver);
+        bead.position.set(Math.cos(a) * 0.066, Math.sin(a) * 0.066, 0);
+        group.add(bead);
+      }
+      const claspHook = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 8, 18, Math.PI * 1.4), filigreeSilver);
+      claspHook.position.y = 0.088;
+      group.add(outerHoop, innerHoop, claspHook);
+      break;
+    }
+
+    case ITEM_IDS.WARD_II: {
+      // Ward II: A Chave da Cisterna (Pente Abençoado) — Blessed Silves Moorish comb-key
+      const blessedGold = new THREE.MeshStandardMaterial({
+        color: 0xf2c95c,
+        emissive: 0x1b664a,
+        emissiveIntensity: 0.45,
+        metalness: 0.9,
+        roughness: 0.18,
+      });
+      const emeraldGem = new THREE.MeshStandardMaterial({
+        color: 0x3ef0a8,
+        emissive: 0x1fc483,
+        emissiveIntensity: 1.25,
+        roughness: 0.12,
+        metalness: 0.3,
+      });
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.04, 0.016), blessedGold);
+      spine.position.y = 0.045;
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(0.062, 0.012, 12, 28, Math.PI),
+        blessedGold
+      );
+      arch.position.y = 0.06;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), emeraldGem);
+      gem.position.set(0, 0.075, 0.012);
+      group.add(spine, arch, gem);
+      for (let i = -5; i <= 5; i++) {
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.0075, 0.09, 0.008), blessedGold);
+        tooth.position.set(i * 0.016, -0.015, 0);
+        group.add(tooth);
+      }
+      break;
+    }
   }
 
   group.traverse((obj) => {
@@ -513,9 +691,13 @@ export function createWorldPropMesh(itemId: ItemId, textures: PalaceTextures): T
     itemId === ITEM_IDS.CHAVE_GABINETE ||
     itemId === ITEM_IDS.OURO_FALSO ||
     itemId === ITEM_IDS.WARD_III ||
-    itemId === ITEM_IDS.SIGNO_SAIMAO
+    itemId === ITEM_IDS.SIGNO_SAIMAO ||
+    itemId === ITEM_IDS.CHAVE_ADEGA ||
+    itemId === ITEM_IDS.WARD_I ||
+    itemId === ITEM_IDS.WARD_II ||
+    itemId === ITEM_IDS.SINO_SAO_JORGE
   ) {
-    mesh.scale.setScalar(1.15);
+    mesh.scale.setScalar(1.22);
   }
   return mesh;
 }
@@ -1528,6 +1710,989 @@ export function createLanternViewmodel(): { group: THREE.Group; flameMesh: THREE
   group.scale.setScalar(0.95);
 
   return { group, flameMesh };
+}
+
+// ============================================================================
+// Milestone 2 Hero Furniture, Mechanisms & Artefact Fixtures
+// ============================================================================
+
+export function createSinoNiche(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>,
+  worldProps: Map<string, THREE.Object3D>
+): { group: THREE.Group; sinoMesh: THREE.Group } {
+  const group = new THREE.Group();
+  const liozMat = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    bumpMap: textures.pedraLioz.bumpMap,
+    bumpScale: 0.015,
+    roughnessMap: textures.pedraLioz.roughnessMap,
+    roughness: 0.78,
+  });
+  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x5c111b, roughness: 0.92 });
+  const brass = makeBrassMaterial(0xcba34a, 0.28, 0.86);
+
+  // Carved pedestal & arched vestry niche backplate (faces +Z)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.04, 0.56), liozMat);
+  plinth.position.set(0, 0.52, 0);
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.64), liozMat);
+  shelf.position.set(0, 1.06, 0.02);
+  const backArch = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.12, 0.14), liozMat);
+  backArch.position.set(0, 1.62, -0.22);
+  const pilasterL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.14, 0.28), liozMat);
+  pilasterL.position.set(-0.38, 1.62, -0.1);
+  const pilasterR = pilasterL.clone();
+  pilasterR.position.x = 0.38;
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.14, 0.42), liozMat);
+  crown.position.set(0, 2.22, -0.06);
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.34), velvetMat);
+  cushion.position.set(0, 1.13, 0.04);
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.025), brass);
+  plaque.position.set(0, 0.84, 0.29);
+
+  // Collectible Bell of São Jorge resting on crimson velvet cushion
+  const sinoMesh = createWorldPropMesh(ITEM_IDS.SINO_SAO_JORGE, textures);
+  sinoMesh.position.set(0, 1.24, 0.06);
+
+  // Generous clickable hit volume around the bell
+  const hitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.54, 0.52, 0.44),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitBox.position.set(0, 0.08, 0);
+  sinoMesh.add(hitBox);
+
+  group.add(plinth, shelf, backArch, pilasterL, pilasterR, crown, cushion, plaque, sinoMesh);
+
+  worldProps.set(INTERACTABLE_IDS.SAGUAO_SINO_NICHE, sinoMesh);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.SAGUAO_SINO_NICHE,
+    labelKey: 'interact.saguao_sino_niche',
+    verb: 'pickup',
+    maxDistance: 3.1,
+    object: sinoMesh,
+    enabled: true,
+  });
+
+  return { group, sinoMesh };
+}
+
+export function createGrandfatherClock(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>
+): {
+  group: THREE.Group;
+  minuteHand: THREE.Object3D;
+  hourHand: THREE.Object3D;
+  compartmentPivot: THREE.Object3D;
+} {
+  const group = new THREE.Group();
+  const wood = makeWoodMaterial(textures, 0x9e7d6c, 0.36);
+  const brass = makeBrassMaterial(0xcda44c, 0.26, 0.88);
+  const darkIron = makeDarkIronMaterial();
+
+  // Base plinth (0..0.55)
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.55, 0.52), wood);
+  base.position.y = 0.275;
+
+  // Trunk body with recessed pendulum cavity (0.55..1.85)
+  const trunkBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.3, 0.1), wood);
+  trunkBack.position.set(0, 1.2, -0.18);
+  const trunkL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.44), wood);
+  trunkL.position.set(-0.29, 1.2, 0);
+  const trunkR = trunkL.clone();
+  trunkR.position.x = 0.29;
+  const trunkMidShelf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.4), wood);
+  trunkMidShelf.position.set(0, 0.58, 0);
+
+  // Brass pendulum & inscribed parchment scroll inside pendulum cavity
+  const pendRod = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.85, 8), brass);
+  pendRod.position.set(0, 1.32, -0.04);
+  const pendBob = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.025, 22), brass);
+  pendBob.rotation.x = Math.PI / 2;
+  pendBob.position.set(0, 0.9, -0.04);
+  const ritualScroll = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.024, 0.024, 0.24, 14),
+    new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.85 })
+  );
+  ritualScroll.rotation.z = Math.PI / 2;
+  ritualScroll.position.set(0, 0.64, 0.02);
+
+  // Hinged pendulum door pivoted at left edge (-0.25, 1.2, 0.21)
+  const compartmentPivot = new THREE.Group();
+  compartmentPivot.position.set(-0.25, 1.2, 0.21);
+  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.22, 0.036), wood);
+  doorPanel.position.set(0.25, 0, 0);
+  const doorGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.94, 0.044),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xdce8f2,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.1,
+    })
+  );
+  doorGlass.position.set(0.25, 0, 0);
+  const doorHandle = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), brass);
+  doorHandle.position.set(0.45, 0, 0.035);
+  compartmentPivot.add(doorPanel, doorGlass, doorHandle);
+
+  // Clock Hood & Brass Dial (1.85..2.65)
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.78, 0.5), wood);
+  hood.position.set(0, 2.24, 0);
+  const pediment = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.52, 24, 1, false, 0, Math.PI), wood);
+  pediment.rotation.z = Math.PI / 2;
+  pediment.rotation.y = Math.PI / 2;
+  pediment.position.set(0, 2.63, 0);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 14), brass);
+  finial.position.set(0, 3.06, 0);
+
+  const dialFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.58, 0.62),
+    new THREE.MeshStandardMaterial({
+      map: textures.relogioDial,
+      roughness: 0.35,
+      metalness: 0.22,
+    })
+  );
+  dialFace.position.set(0, 2.24, 0.256);
+
+  // Rotatable Clock Hands pivoted at dial center (0, 2.20, 0.268); rotation.z = 0 => 12:00 Midnight
+  const hourHand = new THREE.Group();
+  hourHand.position.set(0, 2.2, 0.268);
+  const hourBlade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.13, 0.008), darkIron);
+  hourBlade.position.y = 0.055;
+  hourHand.add(hourBlade);
+  hourHand.rotation.z = Math.PI * 0.5; // Starts at 9:00
+
+  const minuteHand = new THREE.Group();
+  minuteHand.position.set(0, 2.2, 0.276);
+  const minuteBlade = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.185, 0.008), darkIron);
+  minuteBlade.position.y = 0.082;
+  minuteHand.add(minuteBlade);
+  minuteHand.rotation.z = Math.PI * 0.5; // Starts at 9:45 -> 3 steps to 00:00
+
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 12), brass);
+  pin.position.set(0, 2.2, 0.282);
+
+  // Clickable clock face + upper body group
+  const clockInteractGroup = new THREE.Group();
+  const hitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 2.5, 0.65),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitBox.position.set(0, 1.55, 0.08);
+  clockInteractGroup.add(dialFace, hourHand, minuteHand, pin, hitBox);
+
+  group.add(
+    base,
+    trunkBack,
+    trunkL,
+    trunkR,
+    trunkMidShelf,
+    pendRod,
+    pendBob,
+    ritualScroll,
+    compartmentPivot,
+    hood,
+    pediment,
+    finial,
+    clockInteractGroup
+  );
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.SAGUAO_RELOGIO,
+    labelKey: 'interact.saguao_relogio',
+    verb: 'rotate',
+    maxDistance: 3.3,
+    object: clockInteractGroup,
+    enabled: true,
+  });
+
+  return { group, minuteHand, hourHand, compartmentPivot };
+}
+
+export function createWardPedestal(
+  wardNumber: 1 | 2 | 3,
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>
+): { group: THREE.Group; socketedMesh: THREE.Group } {
+  const group = new THREE.Group();
+  const liozMat = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    bumpMap: textures.pedraLioz.bumpMap,
+    bumpScale: 0.015,
+    roughnessMap: textures.pedraLioz.roughnessMap,
+    roughness: 0.76,
+  });
+  const brass = makeBrassMaterial(0xcfa54b, 0.26, 0.88);
+
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.16, 8), liozMat);
+  plinth.position.y = 0.08;
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.78, 8), liozMat);
+  column.position.y = 0.55;
+  const capital = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.14, 8), liozMat);
+  capital.position.y = 1.01;
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.018, 10, 24), brass);
+  bezel.rotation.x = Math.PI / 2;
+  bezel.position.y = 1.09;
+
+  // Faintly glowing golden socket basin on top
+  const basin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.02, 20),
+    new THREE.MeshStandardMaterial({
+      color: 0x222938,
+      emissive: 0x6b4f18,
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
+      metalness: 0.65,
+    })
+  );
+  basin.position.y = 1.085;
+
+  // Socketed Ward mesh (hidden until player sockets matching Ward!)
+  const itemId =
+    wardNumber === 1 ? ITEM_IDS.WARD_I : wardNumber === 2 ? ITEM_IDS.WARD_II : ITEM_IDS.WARD_III;
+  const socketedMesh = createInspectableMesh(itemId, textures);
+  socketedMesh.scale.setScalar(1.35);
+  socketedMesh.position.set(0, 1.24, 0);
+  socketedMesh.visible = false;
+
+  const pedestalBody = new THREE.Group();
+  pedestalBody.add(plinth, column, capital, bezel, basin);
+  group.add(pedestalBody, socketedMesh);
+
+  const interactId =
+    wardNumber === 1
+      ? INTERACTABLE_IDS.SAGUAO_PEDESTAL_1
+      : wardNumber === 2
+        ? INTERACTABLE_IDS.SAGUAO_PEDESTAL_2
+        : INTERACTABLE_IDS.SAGUAO_PEDESTAL_3;
+  const labelKey =
+    wardNumber === 1
+      ? 'interact.saguao_pedestal_1'
+      : wardNumber === 2
+        ? 'interact.saguao_pedestal_2'
+        : 'interact.saguao_pedestal_3';
+
+  registerInteractable(interactables, {
+    id: interactId,
+    labelKey,
+    verb: 'use',
+    maxDistance: 3.0,
+    object: pedestalBody,
+    enabled: true,
+  });
+
+  return { group, socketedMesh };
+}
+
+export function createErardGrandPiano(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>,
+  worldProps: Map<string, THREE.Object3D>
+): {
+  group: THREE.Group;
+  pianoKeys: THREE.Mesh[];
+  compartmentPivot: THREE.Object3D;
+  chaveAdegaMesh: THREE.Object3D;
+} {
+  // Local front (keyboard) faces +Z so rotating group by -Math.PI/2 aims keyboard West (-X)
+  const group = new THREE.Group();
+  const ebony = new THREE.MeshPhysicalMaterial({
+    color: 0x1a1210,
+    map: textures.pauSanto.map,
+    roughness: 0.22,
+    metalness: 0.1,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.14,
+  });
+  const brass = makeBrassMaterial(0xd0a84e, 0.24, 0.9);
+  const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.24, metalness: 0.05 });
+  const sharpMat = new THREE.MeshStandardMaterial({ color: 0x161414, roughness: 0.35 });
+  const velvetRed = new THREE.MeshStandardMaterial({ color: 0x6b141e, roughness: 0.9 });
+
+  // Main curved grand piano body (case sits at y = 0.72..1.02)
+  const frontCase = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.28, 1.15), ebony);
+  frontCase.position.set(0, 0.86, 0.15);
+  const tailCase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.28, 24), ebony);
+  tailCase.scale.set(1.05, 1, 1.35);
+  tailCase.position.set(-0.08, 0.86, -0.78);
+  group.add(frontCase, tailCase);
+
+  // Brass harp & strings inside soundboard
+  const harp = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.03, 1.55), brass);
+  harp.position.set(-0.04, 0.98, -0.35);
+  group.add(harp);
+
+  // Three turned legs with brass casters
+  const legCoords: [number, number][] = [
+    [-0.64, 0.56],
+    [0.64, 0.56],
+    [-0.08, -1.32],
+  ];
+  for (const [lx, lz] of legCoords) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.038, 0.72, 12), ebony);
+    leg.position.set(lx, 0.36, lz);
+    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.06, 12), brass);
+    caster.position.set(lx, 0.03, lz);
+    group.add(leg, caster);
+  }
+
+  // Brass pedal lyre beneath keyboard
+  const lyreL = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.62, 10), ebony);
+  lyreL.position.set(-0.14, 0.4, 0.42);
+  const lyreR = lyreL.clone();
+  lyreR.position.x = 0.14;
+  const pedalBar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.06, 0.14), ebony);
+  pedalBar.position.set(0, 0.1, 0.44);
+  for (const px of [-0.08, 0, 0.08]) {
+    const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.02, 0.14), brass);
+    pedal.position.set(px, 0.09, 0.54);
+    group.add(pedal);
+  }
+  group.add(lyreL, lyreR, pedalBar);
+
+  // Propped Grand Lid angled upward along left hinge (-X)
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.04, 2.05), ebony);
+  lid.position.set(0.05, 1.46, -0.36);
+  lid.rotation.z = -0.44;
+  const propStick = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.82, 10), brass);
+  propStick.position.set(0.56, 1.32, -0.18);
+  propStick.rotation.z = -0.18;
+  group.add(lid, propStick);
+
+  // Keyboard bed projecting toward +Z (z = 0.68..1.04)
+  const keyBed = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 0.38), ebony);
+  keyBed.position.set(0, 0.74, 0.85);
+  const fallboardTrim = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.025, 0.025), velvetRed);
+  fallboardTrim.position.set(0, 0.8, 0.72);
+  group.add(keyBed, fallboardTrim);
+
+  // Decorative background piano keys left & right of the 5 clickable Modinha keys
+  for (let i = -7; i <= 7; i++) {
+    if (i >= -2 && i <= 2) continue; // Reserved for the 5 wide interactive keys
+    const decKey = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.03, 0.24), ivoryMat);
+    decKey.position.set(i * 0.084, 0.79, 0.88);
+    group.add(decKey);
+  }
+
+  // 5 Wide, Luminous Clickable Ivory-and-Gold Keys (Index 0..4 => Dó, Mi, Fá, Sol, Lá)
+  const keyIds = [
+    INTERACTABLE_IDS.PIANO_KEY_0,
+    INTERACTABLE_IDS.PIANO_KEY_1,
+    INTERACTABLE_IDS.PIANO_KEY_2,
+    INTERACTABLE_IDS.PIANO_KEY_3,
+    INTERACTABLE_IDS.PIANO_KEY_4,
+  ];
+  const keyLabelKeys = [
+    'interact.piano_key_0',
+    'interact.piano_key_1',
+    'interact.piano_key_2',
+    'interact.piano_key_3',
+    'interact.piano_key_4',
+  ];
+
+  const pianoKeys: THREE.Mesh[] = [];
+  for (let k = 0; k < 5; k++) {
+    const kx = (k - 2) * 0.14;
+    const keyMat = new THREE.MeshStandardMaterial({
+      color: 0xfdf6e4,
+      emissive: 0x3b2c12,
+      emissiveIntensity: 0.24,
+      roughness: 0.2,
+      metalness: 0.08,
+    });
+    const keyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.044, 0.29), keyMat);
+    keyMesh.position.set(kx, 0.805, 0.89);
+    // Gold inlay front tip so the 5 puzzle keys are unmistakable!
+    const goldTip = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.012, 0.045), brass);
+    goldTip.position.set(0, 0.022, 0.11);
+    keyMesh.add(goldTip);
+    group.add(keyMesh);
+    pianoKeys.push(keyMesh);
+
+    registerInteractable(interactables, {
+      id: keyIds[k],
+      labelKey: keyLabelKeys[k],
+      verb: 'use',
+      maxDistance: 3.1,
+      object: keyMesh,
+      enabled: true,
+    });
+
+    // Decorative black sharp keys nestled between intervals
+    if (k < 4) {
+      const sharp = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.048, 0.15), sharpMat);
+      sharp.position.set(kx + 0.07, 0.822, 0.81);
+      group.add(sharp);
+    }
+  }
+
+  // Hinged Soundboard Compartment on the front cheek/music desk containing Chave da Adega
+  const compartmentPivot = new THREE.Group();
+  compartmentPivot.position.set(0, 1.0, 0.56);
+  const compLid = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.032, 0.28), ebony);
+  compLid.position.set(0, 0.016, 0.14);
+  const compTrim = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.22), brass);
+  compTrim.position.set(0, 0.034, 0.14);
+  compartmentPivot.add(compLid, compTrim);
+  group.add(compartmentPivot);
+
+  // Velvet recess & Forged-Iron Cellar Key revealed when Modinha is played!
+  const keyRecess = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.016, 0.22), velvetRed);
+  keyRecess.position.set(0, 0.995, 0.68);
+  group.add(keyRecess);
+
+  const chaveAdegaMesh = createWorldPropMesh(ITEM_IDS.CHAVE_ADEGA, textures);
+  chaveAdegaMesh.rotation.x = Math.PI / 2;
+  chaveAdegaMesh.rotation.z = Math.PI / 2;
+  chaveAdegaMesh.position.set(0, 1.03, 0.68);
+  chaveAdegaMesh.visible = false;
+  group.add(chaveAdegaMesh);
+
+  worldProps.set(INTERACTABLE_IDS.PROP_CHAVE_ADEGA, chaveAdegaMesh);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.PROP_CHAVE_ADEGA,
+    labelKey: 'item.chave_adega.name',
+    verb: 'pickup',
+    maxDistance: 3.1,
+    object: chaveAdegaMesh,
+    enabled: false,
+  });
+
+  // Velvet-upholstered Piano Bench pushed gently aside so player can step right up to the 5 keys
+  const bench = new THREE.Group();
+  bench.position.set(0.88, 0, 1.52);
+  bench.rotation.y = 0.32;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.08, 0.36), velvetRed);
+  seat.position.y = 0.48;
+  bench.add(seat);
+  for (const [bx, bz] of [
+    [-0.36, -0.13],
+    [0.36, -0.13],
+    [-0.36, 0.13],
+    [0.36, 0.13],
+  ]) {
+    const bLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.46, 8), ebony);
+    bLeg.position.set(bx, 0.23, bz);
+    bench.add(bLeg);
+  }
+  group.add(bench);
+
+  return { group, pianoKeys, compartmentPivot, chaveAdegaMesh };
+}
+
+export function createTremoMirror(
+  mirrorIndex: 1 | 2,
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>
+): { group: THREE.Group; surfaceMesh: THREE.Mesh; drapeObject: THREE.Object3D } {
+  const group = new THREE.Group();
+  const gilded = makeBrassMaterial(0xd2a84b, 0.26, 0.86);
+  const marble = new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.28, metalness: 0.06 });
+  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x61131e, roughness: 0.92, metalness: 0.04 });
+
+  // Gilded console table beneath the mirror (y = 0..0.82)
+  const consoleTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.44), marble);
+  consoleTop.position.set(0, 0.82, 0.2);
+  const consoleApron = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.14, 0.36), gilded);
+  consoleApron.position.set(0, 0.72, 0.18);
+  for (const lx of [-0.72, 0.72]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.72, 10), gilded);
+    leg.position.set(lx, 0.36, 0.28);
+    group.add(leg);
+  }
+  group.add(consoleTop, consoleApron);
+
+  // Tall Baroque gilded frame (y = 0.86..3.66)
+  const frameH = 2.8;
+  const frameW = 1.62;
+  const frameY = 0.86 + frameH / 2;
+  const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.14, frameH, 0.12), gilded);
+  frameL.position.set(-frameW / 2, frameY, 0.05);
+  const frameR = frameL.clone();
+  frameR.position.x = frameW / 2;
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(frameW + 0.18, 0.18, 0.14), gilded);
+  frameTop.position.set(0, 0.86 + frameH, 0.06);
+  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(frameW + 0.14, 0.12, 0.12), gilded);
+  frameBot.position.set(0, 0.88, 0.05);
+  const crest = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), gilded);
+  crest.scale.set(1.4, 0.8, 0.35);
+  crest.position.set(0, 0.86 + frameH + 0.18, 0.06);
+  group.add(frameL, frameR, frameTop, frameBot, crest);
+
+  // Rippling Liquid-Mercury Mirror Surface (uses cloned texture so it can ripple independently)
+  const mercuryTex = textures.mirrorMercury.clone();
+  mercuryTex.needsUpdate = true;
+  const surfaceMat = new THREE.MeshPhysicalMaterial({
+    map: mercuryTex,
+    color: 0xd8f0ec,
+    emissive: 0x164a42,
+    emissiveIntensity: 0.35,
+    metalness: 0.78,
+    roughness: 0.1,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.06,
+  });
+  const surfaceMesh = new THREE.Mesh(new THREE.PlaneGeometry(frameW - 0.14, frameH - 0.12), surfaceMat);
+  surfaceMesh.position.set(0, frameY, 0.06);
+  group.add(surfaceMesh);
+
+  // Overhead gilded curtain rail & pullable velvet mirror drape
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, frameW + 0.56, 12), gilded);
+  rail.rotation.z = Math.PI / 2;
+  rail.position.set(0, 0.86 + frameH + 0.14, 0.22);
+  group.add(rail);
+
+  const drapeObject = new THREE.Group();
+  const foldCount = 6;
+  const fullW = frameW + 0.08;
+  for (let f = 0; f < foldCount; f++) {
+    const fx = -fullW / 2 + ((f + 0.5) / foldCount) * fullW;
+    const fold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.125, frameH + 0.18, 10),
+      velvetMat
+    );
+    fold.scale.set(1.15, 1, 0.42);
+    fold.position.set(fx, 0, f % 2 === 0 ? 0.02 : -0.02);
+    drapeObject.add(fold);
+  }
+  // Starts gathered cleanly to the left side so the shimmering mirror is exposed!
+  drapeObject.position.set(-0.82, frameY, 0.22);
+  drapeObject.scale.x = 0.28;
+  group.add(drapeObject);
+
+  registerInteractable(interactables, {
+    id: mirrorIndex === 1 ? INTERACTABLE_IDS.SALAO_MIRROR_1 : INTERACTABLE_IDS.SALAO_MIRROR_2,
+    labelKey: 'interact.salao_mirror',
+    verb: 'examine',
+    maxDistance: 3.4,
+    object: surfaceMesh,
+    enabled: true,
+  });
+
+  registerInteractable(interactables, {
+    id:
+      mirrorIndex === 1
+        ? INTERACTABLE_IDS.SALAO_MIRROR_DRAPE_1
+        : INTERACTABLE_IDS.SALAO_MIRROR_DRAPE_2,
+    labelKey: 'interact.salao_mirror_drape',
+    verb: 'toggle',
+    maxDistance: 3.6,
+    object: drapeObject,
+    enabled: true,
+  });
+
+  return { group, surfaceMesh, drapeObject };
+}
+
+export function createMusicStand(textures: PalaceTextures): THREE.Group {
+  const group = new THREE.Group();
+  const wood = makeWoodMaterial(textures, 0x9c765a, 0.4);
+  const brass = makeBrassMaterial();
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.08, 12), wood);
+  foot.position.y = 0.04;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 1.05, 12), brass);
+  pole.position.y = 0.58;
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.025), wood);
+  desk.position.set(0, 1.12, 0.02);
+  desk.rotation.x = -0.45;
+  const ledge = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.03, 0.06), brass);
+  ledge.position.set(0, 0.99, 0.09);
+  group.add(foot, pole, desk, ledge);
+  return group;
+}
+
+export function createAlecrimUrn(textures: PalaceTextures): THREE.Group {
+  const group = new THREE.Group();
+  const liozMat = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    roughness: 0.72,
+  });
+  const cobaltMat = new THREE.MeshPhysicalMaterial({
+    color: 0x1c3e70,
+    roughness: 0.22,
+    clearcoat: 0.9,
+  });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f5a3b, roughness: 0.85 });
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 0.68), liozMat);
+  plinth.position.y = 0.31;
+  const urnFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.14, 18), cobaltMat);
+  urnFoot.position.y = 0.69;
+  const urnBody = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 16), cobaltMat);
+  urnBody.scale.set(1, 0.92, 1);
+  urnBody.position.y = 0.94;
+  const urnRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.032, 10, 24), makeBrassMaterial());
+  urnRim.rotation.x = Math.PI / 2;
+  urnRim.position.y = 1.14;
+  group.add(plinth, urnFoot, urnBody, urnRim);
+
+  // Decorative rosemary bush foliage inside urn
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const frond = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.26, 7), leafMat);
+    frond.position.set(Math.cos(a) * 0.11, 1.24 + (i % 2) * 0.04, Math.sin(a) * 0.11);
+    frond.rotation.z = Math.cos(a) * 0.38;
+    frond.rotation.x = Math.sin(a) * 0.38;
+    group.add(frond);
+  }
+  return group;
+}
+
+export function createWineCask(textures: PalaceTextures): THREE.Group {
+  const group = new THREE.Group();
+  const oak = makeWoodMaterial(textures, 0x8f6b50, 0.72);
+  const iron = makeDarkIronMaterial();
+
+  // Horizontal oak Douro pipa resting on low timber chocks
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.18, 16), oak);
+  body.rotation.x = Math.PI / 2;
+  body.scale.set(1.06, 1, 1.06);
+  body.position.y = 0.56;
+  group.add(body);
+
+  for (const hz of [-0.46, -0.22, 0.22, 0.46]) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.485, 0.018, 8, 24), iron);
+    hoop.position.set(0, 0.56, hz);
+    group.add(hoop);
+  }
+
+  for (const cz of [-0.34, 0.34]) {
+    const chock = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.16, 0.14), oak);
+    chock.position.set(0, 0.08, cz);
+    group.add(chock);
+  }
+  return group;
+}
+
+export function createAdegaOpticalMirror(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>
+): { group: THREE.Group; mirrorPivot: THREE.Object3D; beamMesh: THREE.Mesh } {
+  const group = new THREE.Group();
+  const liozMat = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    roughness: 0.78,
+  });
+  const brass = makeBrassMaterial(0xd2a84c, 0.24, 0.9);
+
+  // Stone pedestal (y = 0..1.02)
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.02, 8), liozMat);
+  base.position.y = 0.51;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.12, 12), brass);
+  collar.position.y = 1.08;
+  group.add(base, collar);
+
+  // Rotatable optical mirror assembly pivoted around Y at y = 1.42; beam points along local +Z
+  const mirrorPivot = new THREE.Group();
+  mirrorPivot.position.set(0, 1.42, 0);
+
+  const yokeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.06), brass);
+  yokeL.position.set(-0.34, -0.05, 0);
+  const yokeR = yokeL.clone();
+  yokeR.position.x = 0.34;
+  const yokeBase = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.08), brass);
+  yokeBase.position.y = -0.3;
+
+  const mirrorRim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.036, 12, 28), brass);
+  const mirrorBack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.05, 24), brass);
+  mirrorBack.rotation.x = Math.PI / 2;
+  mirrorBack.position.z = -0.025;
+  const mirrorGlass = new THREE.Mesh(
+    new THREE.CircleGeometry(0.3, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xfff0c2,
+      emissive: 0xdca83e,
+      emissiveIntensity: 0.65,
+      metalness: 0.92,
+      roughness: 0.08,
+    })
+  );
+  mirrorGlass.position.z = 0.012;
+
+  // Volumetric golden reflected light beam projecting 3.4m along local +Z
+  const beamGeo = new THREE.CylinderGeometry(0.16, 0.52, 3.4, 16, 1, true);
+  beamGeo.rotateX(Math.PI / 2);
+  beamGeo.translate(0, 0, 1.7);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xffd778,
+    transparent: true,
+    opacity: 0.18,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+  mirrorPivot.add(yokeL, yokeR, yokeBase, mirrorRim, mirrorBack, mirrorGlass, beamMesh);
+  group.add(mirrorPivot);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.ADEGA_OPTICAL_MIRROR,
+    labelKey: 'interact.adega_optical_mirror',
+    verb: 'rotate',
+    maxDistance: 3.3,
+    object: mirrorPivot,
+    enabled: true,
+  });
+
+  return { group, mirrorPivot, beamMesh };
+}
+
+export function createAdegaPikeMechanism(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>
+): { group: THREE.Group; pikePivot: THREE.Object3D; leverPivot: THREE.Object3D } {
+  // Local pike aims along -Z into the central vault aisle
+  const group = new THREE.Group();
+  const oak = makeWoodMaterial(textures, 0x7a5c44, 0.68);
+  const iron = makeDarkIronMaterial();
+  const brass = makeBrassMaterial(0xd4aa4e, 0.24, 0.88);
+
+  // Heavy oak torsion frame & coil spring rail
+  const frameBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.92, 1.1), oak);
+  frameBase.position.y = 0.46;
+  const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.4), iron);
+  railL.position.set(-0.24, 1.0, -0.05);
+  const railR = railL.clone();
+  railR.position.x = 0.24;
+  // Wound spring coils
+  for (let c = 0; c < 4; c++) {
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 8, 18), iron);
+    coil.position.set(0, 1.08, 0.35 - c * 0.1);
+    group.add(coil);
+  }
+  group.add(frameBase, railL, railR);
+
+  // Thrustable Pike of São Jorge (moves forward along local -Z when fired!)
+  const pikePivot = new THREE.Group();
+  pikePivot.position.set(0, 1.12, 0);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 2.3, 12), oak);
+  shaft.rotation.x = Math.PI / 2;
+  shaft.position.z = -0.35;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.044, 0.18, 12), brass);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.z = -1.48;
+  const crossGuard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.05), brass);
+  crossGuard.position.z = -1.52;
+  const blade = new THREE.Mesh(
+    new THREE.ConeGeometry(0.085, 0.56, 4),
+    new THREE.MeshStandardMaterial({
+      color: 0xe2e6ee,
+      emissive: 0x3b321c,
+      emissiveIntensity: 0.3,
+      metalness: 0.94,
+      roughness: 0.18,
+    })
+  );
+  blade.rotation.x = -Math.PI / 2;
+  blade.position.z = -1.84;
+  pikePivot.add(shaft, collar, crossGuard, blade);
+  group.add(pikePivot);
+
+  // Adjacent Wrought-Iron Trigger Lever Stand at local (+0.95, 0, -0.1)
+  const leverStand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.96, 0.32), iron);
+  leverStand.position.set(0.95, 0.48, -0.1);
+  group.add(leverStand);
+
+  const leverPivot = new THREE.Group();
+  leverPivot.position.set(0.95, 0.96, -0.1);
+  const leverShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.62, 10), brass);
+  leverShaft.position.y = 0.3;
+  const leverKnob = new THREE.Mesh(
+    new THREE.SphereGeometry(0.068, 14, 14),
+    new THREE.MeshStandardMaterial({
+      color: 0xb8242e,
+      emissive: 0x5c1218,
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
+    })
+  );
+  leverKnob.position.y = 0.62;
+  const leverHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.9, 0.45),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  leverHit.position.y = 0.36;
+  leverPivot.add(leverShaft, leverKnob, leverHit);
+  leverPivot.rotation.x = 0.35; // Cocked back; pulls forward to -0.55 when fired
+  group.add(leverPivot);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.ADEGA_PIKE_LEVER,
+    labelKey: 'interact.adega_pike_lever',
+    verb: 'use',
+    maxDistance: 3.3,
+    object: leverPivot,
+    enabled: true,
+  });
+
+  return { group, pikePivot, leverPivot };
+}
+
+export function createSilvesWellhead(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>,
+  worldProps: Map<string, THREE.Object3D>
+): {
+  group: THREE.Group;
+  offeringPenteMesh: THREE.Object3D;
+  offeringAlecrimMesh: THREE.Object3D;
+  wardIIMesh: THREE.Object3D;
+} {
+  const group = new THREE.Group();
+  const liozMat = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    bumpMap: textures.pedraLioz.bumpMap,
+    bumpScale: 0.018,
+    roughnessMap: textures.pedraLioz.roughnessMap,
+    roughness: 0.72,
+  });
+  const marbleMat = new THREE.MeshStandardMaterial({
+    color: 0xf0eadc,
+    roughness: 0.28,
+    metalness: 0.06,
+  });
+  const brass = makeBrassMaterial(0xd2a84c, 0.26, 0.86);
+
+  // Octagonal Silves carved limestone wellhead rim (radius ~0.95m, height 0.86m)
+  const wellOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 1.06, 0.86, 8), liozMat);
+  wellOuter.position.y = 0.43;
+  const wellCap = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.12, 10, 8), marbleMat);
+  wellCap.rotation.x = Math.PI / 2;
+  wellCap.position.y = 0.88;
+  const wellWaterDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.76, 20),
+    new THREE.MeshStandardMaterial({
+      map: textures.cisternaWater,
+      emissive: 0x168062,
+      emissiveIntensity: 0.75,
+      roughness: 0.14,
+      metalness: 0.35,
+    })
+  );
+  wellWaterDisc.rotation.x = -Math.PI / 2;
+  wellWaterDisc.position.y = 0.76;
+  group.add(wellOuter, wellCap, wellWaterDisc);
+
+  // 4 slender Neo-Moorish canopy columns & finial dome
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 2.0, 12), marbleMat);
+    col.position.set(Math.cos(a) * 0.84, 1.88, Math.sin(a) * 0.84);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.2), brass);
+    cap.position.set(Math.cos(a) * 0.84, 2.86, Math.sin(a) * 0.84);
+    group.add(col, cap);
+  }
+  const canopyRing = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.09, 10, 24), liozMat);
+  canopyRing.rotation.x = Math.PI / 2;
+  canopyRing.position.y = 2.94;
+  group.add(canopyRing);
+
+  // Protruding White-Marble Offering Lip on East (+X) side facing approaching player!
+  const lipGroup = new THREE.Group();
+  lipGroup.position.set(1.06, 0.82, 0);
+  const lipSlab = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.88), marbleMat);
+  const lipTrim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.03, 0.9), brass);
+  lipTrim.position.y = 0.065;
+  const lipHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.75, 1.1),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  lipHit.position.y = 0.28;
+  lipGroup.add(lipSlab, lipTrim, lipHit);
+  group.add(lipGroup);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CISTERNA_OFFERING_LIP,
+    labelKey: 'interact.cisterna_offering_lip',
+    verb: 'use',
+    maxDistance: 3.3,
+    object: lipGroup,
+    enabled: true,
+  });
+
+  // Hidden Offered Pente de Ouro + Alecrim meshes (revealed on Desencantamento)
+  const offeringPenteMesh = createWorldPropMesh(ITEM_IDS.PENTE_OURO, textures);
+  offeringPenteMesh.rotation.x = Math.PI / 2;
+  offeringPenteMesh.position.set(1.06, 0.92, -0.18);
+  offeringPenteMesh.visible = false;
+
+  const offeringAlecrimMesh = createWorldPropMesh(ITEM_IDS.ALECRIM, textures);
+  offeringAlecrimMesh.rotation.x = Math.PI / 2;
+  offeringAlecrimMesh.rotation.z = 0.35;
+  offeringAlecrimMesh.position.set(1.06, 0.92, 0.18);
+  offeringAlecrimMesh.visible = false;
+
+  // Ward II: A Chave da Cisterna (rises glowing above the lip once Zuleica is appeased!)
+  const wardIIMesh = createWorldPropMesh(ITEM_IDS.WARD_II, textures);
+  wardIIMesh.position.set(1.08, 1.08, 0);
+  wardIIMesh.rotation.y = Math.PI / 2;
+  wardIIMesh.visible = false;
+  const wardHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.42, 0.42),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  wardIIMesh.add(wardHit);
+
+  group.add(offeringPenteMesh, offeringAlecrimMesh, wardIIMesh);
+
+  worldProps.set(INTERACTABLE_IDS.PROP_WARD_II, wardIIMesh);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.PROP_WARD_II,
+    labelKey: 'item.ward_ii.name',
+    verb: 'pickup',
+    maxDistance: 3.2,
+    object: wardIIMesh,
+    enabled: false,
+  });
+
+  return { group, offeringPenteMesh, offeringAlecrimMesh, wardIIMesh };
+}
+
+export function createSunkenOuroFalsoCluster(
+  interactables: Map<string, InteractableConfig>
+): THREE.Group {
+  const group = new THREE.Group();
+  const decoyGold = new THREE.MeshPhysicalMaterial({
+    color: 0xffdc4e,
+    emissive: 0x1b6638,
+    emissiveIntensity: 0.65,
+    metalness: 0.95,
+    roughness: 0.1,
+    clearcoat: 0.9,
+  });
+
+  // Scatter gleaming decoy coins & a tilted Moorish goblet just beneath the emerald water
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const r = 0.08 + (i % 4) * 0.095;
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.012, 16), decoyGold);
+    coin.position.set(Math.cos(a) * r, 0.015 + (i % 3) * 0.008, Math.sin(a) * r);
+    coin.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.14;
+    group.add(coin);
+  }
+  const goblet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.04, 0.18, 16), decoyGold);
+  goblet.rotation.z = Math.PI * 0.42;
+  goblet.position.set(0.04, 0.07, -0.05);
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.65, 0.95),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hit.position.y = 0.22;
+  group.add(goblet, hit);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CISTERNA_OURO_FALSO,
+    labelKey: 'interact.cisterna_ouro_falso',
+    verb: 'examine',
+    maxDistance: 3.4,
+    object: group,
+    enabled: true,
+  });
+
+  return group;
 }
 
 export { makeDarkIronMaterial };

@@ -123,8 +123,27 @@ export class InspectionRig {
     this.itemPivot.add(group);
 
     // Reset framing orientation per item
-    this.targetRotX = itemId === ITEM_IDS.LETTER_VASCONCELOS ? 0.25 : 0.14;
-    this.targetRotY = itemId === ITEM_IDS.DAGUERREOTIPO ? -0.1 : -0.22;
+    if (itemId === ITEM_IDS.LETTER_VASCONCELOS) {
+      this.targetRotX = 0.25;
+      this.targetRotY = -0.22;
+    } else if (itemId === ITEM_IDS.PARTITURA_MODINHA) {
+      this.targetRotX = 0.16;
+      this.targetRotY = 0.0;
+    } else if (itemId === ITEM_IDS.DAGUERREOTIPO) {
+      this.targetRotX = 0.14;
+      this.targetRotY = -0.1;
+    } else if (
+      itemId === ITEM_IDS.SINO_SAO_JORGE ||
+      itemId === ITEM_IDS.WARD_I ||
+      itemId === ITEM_IDS.WARD_II ||
+      itemId === ITEM_IDS.ALECRIM
+    ) {
+      this.targetRotX = 0.18;
+      this.targetRotY = -0.18;
+    } else {
+      this.targetRotX = 0.14;
+      this.targetRotY = -0.22;
+    }
     this.currentRotX = this.targetRotX;
     this.currentRotY = this.targetRotY;
     this.targetZoom = DEFAULT_ZOOM_DIST;
@@ -134,6 +153,15 @@ export class InspectionRig {
 
     // Register hotspots & locate watch lid if present
     this.collectHotspots(group);
+
+    // Automatically log Modinha score in Codex when inspecting sheet music
+    if (itemId === ITEM_IDS.PARTITURA_MODINHA) {
+      const store = gameStore.getState();
+      if (!store.codexUnlocked.includes('modinha_clue')) {
+        store.unlockCodex('modinha_clue');
+        eventBus.emit('audio:clue_discovered');
+      }
+    }
 
     // If pocket watch was already opened previously, keep lid swung open on Y hinge
     if (itemId === ITEM_IDS.POCKET_WATCH && gameStore.getState().puzzles.pocketWatchOpened) {
@@ -269,6 +297,12 @@ export class InspectionRig {
     if (hotspotId === 'letter_seal') {
       return gameStore.getState().codexUnlocked.includes('letter_vasconcelos');
     }
+    if (hotspotId === 'modinha_notes' || hotspotId === 'partitura_notes') {
+      return puzzles.pianoSolved;
+    }
+    if (hotspotId === 'sino_clapper' || hotspotId === 'sino_engraving') {
+      return puzzles.cocaBanished;
+    }
     return false;
   }
 
@@ -395,7 +429,70 @@ export class InspectionRig {
           4000
         );
       }
+      return;
     }
+
+    // Milestone 2 hotspots
+    const store = gameStore.getState();
+
+    if (hotspotId === 'modinha_notes' || hotspotId === 'partitura_notes') {
+      store.unlockCodex('modinha_clue');
+      eventBus.emit('audio:piano_note', { noteIndex: 0, solved: false });
+      eventBus.emit('audio:clue_discovered');
+      store.pushToast(
+        {
+          pt: 'Modinha de Sintra anotada no Códice [J]: toque no Piano Erard Dó (I) → Mi (III) → Sol (V) → Fá (IV) → Lá (VI)!',
+          en: 'Sintra Modinha logged in Codex [J]: play on the Erard Piano C4 (I) → E4 (III) → G4 (V) → F4 (IV) → A4 (VI)!',
+        },
+        'clue',
+        6600
+      );
+      return;
+    }
+
+    if (hotspotId === 'sino_clapper' || hotspotId === 'sino_engraving') {
+      store.unlockCodex('bestiary_coca');
+      eventBus.emit('audio:bell_sao_jorge');
+      store.pushToast(
+        {
+          pt: 'Inscrição de Monção: "O bronze de São Jorge atordoa A Coca por 7 segundos na Adega!"',
+          en: 'Monção engraving: "The bronze chime of São Jorge stuns A Coca for 7 seconds in the Adega!"',
+        },
+        'ward',
+        5800
+      );
+      return;
+    }
+
+    if (hotspotId === 'alecrim_sprig' || hotspotId === 'pente_hallmark') {
+      store.unlockCodex('bestiary_moura');
+      eventBus.emit('audio:clue_discovered');
+      store.pushToast(
+        {
+          pt: 'Alecrim purificador + Pente de Ouro Verdadeiro: coloque ambos no rebordo de mármore da Cisterna para libertar Zuleica.',
+          en: 'Purifying Rosemary + Authentic Golden Comb: offer both on the Cisterna marble lip to release Zuleica.',
+        },
+        'clue',
+        6000
+      );
+      return;
+    }
+
+    if (hotspotId === 'ward_i_filigree' || hotspotId === 'ward_ii_crest' || hotspotId === 'ward_iii_crest') {
+      eventBus.emit('audio:clue_discovered');
+      store.pushToast(
+        {
+          pt: 'Uma das Três Marcas do Desencanto — encaixe-a no respetivo pedestal do Signo-Saimão no Saguão Principal.',
+          en: 'One of the Three Wards of Unbinding — socket it into its matching Signo-Saimão pedestal in the Grand Saguão.',
+        },
+        'ward',
+        5600
+      );
+      return;
+    }
+
+    // Friendly fallback for any additional procedural inspection hotspot
+    eventBus.emit('audio:clue_discovered');
   }
 
   private triggerDaguerreotypeDiscovery(): void {

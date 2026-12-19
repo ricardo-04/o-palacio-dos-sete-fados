@@ -19,13 +19,13 @@
 
 Convocado por uma carta selada a lacre carmesim com o brasão dos Vasconcelos, o jovem etnógrafo lisboeta **Dr. Duarte Álvares** chega ao nevoento **Palácio de Val-da-Névoa**, na Serra de Sintra, para catalogar o espólio folclórico do falecido 3.º Visconde. Assim que atravessa o portão de ferro forjado, a névoa do solstício encerra o palácio — e os mecanismos oitocentistas e entidades do folclore português despertam.
 
-Este protótipo jogável (**Marco 1 — Ato II**) dá vida à **Biblioteca**, ao **Gabinete de Curiosidades** e à secreta **Escada de Serviço**, com texturas PBR procedurais de azulejos *Viúva Lamego*, *pedra lioz*, madeira *pau-santo*, inspeção 3D de artefactos, áudio Web Audio procedural (com *Guitarra Portuguesa* sintetizada) e comutação instantânea **PT-PT / EN**.
+Este protótipo jogável (**Marco 2 — 7 Espaços Interligados**) dá vida à **Biblioteca**, ao **Gabinete de Curiosidades**, à secreta **Escada de Serviço**, ao **Saguão Principal** (com o *Signo-Saimão* e o *Portão Nobre*), ao **Salão de Baile (Sala dos Espelhos)** com o *Piano Erard*, e ao **Subsolo** (**Adega Abobadada** e **Cisterna Subterrânea**), com texturas PBR procedurais de azulejos *Viúva Lamego*, *pedra lioz*, madeira *pau-santo*, inspeção 3D de artefactos, áudio Web Audio procedural (com *Guitarra Portuguesa* sintetizada) e comutação instantânea **PT-PT / EN**.
 
 ### 🇬🇧 Premise & Overview *(St. John's Eve, June 23, 1884)*
 
 Summoned by a crimson wax-sealed letter bearing the Vasconcelos crest, young Lisbon ethnographer **Dr. Duarte Álvares** arrives at mist-shrouded **Palácio de Val-da-Névoa** in the Sintra hills to catalog the late 3rd Viscount's folklore estate. Stepping inside on St. John's Eve seals the gates in solstice mist, awakening 19th-century architectural mechanisms and entities rooted in authentic Portuguese mythology.
 
-This playable prototype (**Milestone 1 — Act II**) brings to life the **Biblioteca**, **Gabinete de Curiosidades**, and hidden **Escada de Serviço**, built with procedural Canvas2D PBR *azulejo* & *lioz* limestone textures, isolated 3D artefact inspection, synthesized Web Audio foley & *Guitarra Portuguesa* ambience, and live **PT-PT / EN** language switching.
+This playable prototype (**Milestone 2 — 7 Interconnected Spaces**) brings to life the **Biblioteca**, **Gabinete de Curiosidades**, hidden **Escada de Serviço**, **Grand Saguão** (*Signo-Saimão* & *Portão Nobre*), **Salão de Baile** (*Erard Grand Piano* & gilded *Tremó* mirrors), and subterranean **Adega** & **Cisterna**, built with procedural Canvas2D PBR *azulejo* & *lioz* limestone textures, isolated 3D artefact inspection, synthesized Web Audio foley & *Guitarra Portuguesa* ambience, and live **PT-PT / EN** language switching.
 
 ---
 
@@ -33,9 +33,9 @@ This playable prototype (**Milestone 1 — Act II**) brings to life the **Biblio
 
 | Entidade · *Entity* | Origem · *Folklore Root* | Papel & Contramedida · *Role & Counterplay* |
 | :--- | :--- | :--- |
-| **O Fradinho da Mão Furada** *(Ativo nesta Ala)* | *Diabinho da Mão Furada / Trasgo* | Escoa-se por fechaduras destapadas e sabota mecanismos. Vede fechaduras com **Selo de Cera**, espalhe **Sal Grosso** (cai num ciclo infinito de contagem pela mão furada!) ou ofereça **Migas com Vinho do Porto** na lareira para obter a **Marca III**. |
-| **A Moura Encantada ("Zuleica")** | *Cisterna de Silves · Noite de São João* | Armadilhas de **Ouro Falso** sem marca de ourives — inspecione em 3D antes de tocar! |
-| **A Coca de Val-da-Névoa** | *Festa da Coca (Monção)* | Dragão processional da Adega — atordoe com o *Sino de São Jorge* e corte o seu brinco de prata. *(Bestiário)* |
+| **O Fradinho da Mão Furada** *(Ativo — Biblioteca & Gabinete)* | *Diabinho da Mão Furada / Trasgo* | Escoa-se por fechaduras destapadas e sabota mecanismos. Vede fechaduras com **Selo de Cera**, espalhe **Sal Grosso** (ciclo infinito de contagem pela mão furada!) ou ofereça **Migas com Vinho do Porto** na lareira para obter a **Marca III**. |
+| **A Coca de Val-da-Névoa** *(Ativa — Adega Abobadada)* | *Festa da Coca (Monção)* | Dragão processional articulado de lona e arcos de castanheiro. Alinhe o **Espelho Ótico**, atordoe-a com o **Sino de São Jorge** e acione a **Lança de São Jorge** para conquistar a **Marca I**. |
+| **A Moura Encantada ("Zuleica")** *(Ativa — Salão & Cisterna)* | *Cisterna de Silves · Noite de São João* | Cubra os espelhos *tremó*, evite o **Ouro Falso** e ofereça o **Pente de Ouro Verdadeiro + Alecrim** no rebordo da Cisterna para receber a **Marca II**. |
 | **O Lobisomem — Dom Afonso** | *O Sétimo Filho (Correr o Fado)* | Feche os **Cortinados de Veludo** para cortar o luar de Sintra. *(Bestiário)* |
 | **A Procissão das Almas ("A Companha")** | *Santa Companha (Minho)* | Apague o candeeiro de azeite e proteja-se com o **Amuleto Signo-Saimão**. *(Bestiário)* |
 
@@ -53,7 +53,7 @@ This playable prototype (**Milestone 1 — Act II**) brings to life the **Biblio
 | `1–4` / `Q` | Usar Ferramentas Folclóricas (*Sal Grosso*, etc.) | Use Quick-Slot Folklore Tools |
 | `I` / `Tab` | Inventário & Combinação de Artefactos | Inventory & Item Crafting |
 | `J` | Códice do Palácio (*Cartas, Bestiário, Planta*) | Palace Codex (*Letters, Bestiary, Blueprint*) |
-| `Esc` | Pausa / Definições (`Pointer Lock` ↔ `Cursor Livre`) | Pause / Settings (`Pointer Lock` ↔ `Free Cursor`) |
+| `Esc` | Pausa / Definições (`Continuar`, `Página Principal`, `Cursor Livre`) | Pause / Settings (`Resume`, `Main Menu (Home)`, `Free Cursor`) |
 
 > **Acessibilidade / Accessibility:** Suporta modo **Cursor Livre** (arrastar com botão direito para rodar a câmara), redução de cintilação, desativação de oscilação ao caminhar e **Radar Direcional de Áudio** para avisos do Fradinho.
 

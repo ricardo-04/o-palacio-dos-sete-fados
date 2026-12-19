@@ -1,6 +1,6 @@
 import { eventBus } from '../core/EventBus';
 import { gameStore } from '../state/gameStore';
-import type { GameScreen, LanternLevel } from '../types';
+import type { GameScreen, LanternLevel, RoomId } from '../types';
 
 /**
  * Zero-external-asset procedural Web Audio API soundscape & foley synthesizer
@@ -21,12 +21,18 @@ export class ProceduralAudio {
 
   private windSource: AudioBufferSourceNode | null = null;
   private windLfo: OscillatorNode | null = null;
+  private waterSource: AudioBufferSourceNode | null = null;
+  private waterLfo: OscillatorNode | null = null;
+  private waterGain: GainNode | null = null;
   private humOscs: OscillatorNode[] = [];
 
   private started = false;
   private disposed = false;
   private guitarraTimerId: number | null = null;
   private lastKeyholeSfxTime = 0;
+  private lastCocaSpringTime = 0;
+  private lastCocaJawTime = 0;
+  private lastMouraChantTime = 0;
 
   private unsubscribers: Array<() => void> = [];
 
@@ -88,6 +94,17 @@ export class ProceduralAudio {
     } catch {
       // Ignore
     }
+    try {
+      this.waterSource?.stop();
+    } catch {
+      // Ignore
+    }
+    try {
+      this.waterLfo?.stop();
+    } catch {
+      // Ignore
+    }
+    this.waterGain = null;
     for (const osc of this.humOscs) {
       try {
         osc.stop();
@@ -258,6 +275,39 @@ export class ProceduralAudio {
       osc.start();
       this.humOscs.push(osc);
     }
+
+    // 3. Subtle subterranean Cisterna water lapping bed (faded in when in Cisterna)
+    const water = ctx.createBufferSource();
+    water.buffer = this.pinkNoiseBuffer;
+    water.loop = true;
+
+    const waterFilter = ctx.createBiquadFilter();
+    waterFilter.type = 'bandpass';
+    waterFilter.frequency.value = 460;
+    waterFilter.Q.value = 2.4;
+
+    const waterLfo = ctx.createOscillator();
+    waterLfo.type = 'sine';
+    waterLfo.frequency.value = 0.24;
+    const waterLfoDepth = ctx.createGain();
+    waterLfoDepth.gain.value = 210;
+    waterLfo.connect(waterLfoDepth);
+    waterLfoDepth.connect(waterFilter.frequency);
+
+    this.waterGain = ctx.createGain();
+    this.waterGain.gain.value = 0;
+
+    water.connect(waterFilter);
+    waterFilter.connect(this.waterGain);
+    this.waterGain.connect(this.ambienceGain);
+    if (this.reverbInput) {
+      this.waterGain.connect(this.reverbInput);
+    }
+
+    water.start();
+    waterLfo.start();
+    this.waterSource = water;
+    this.waterLfo = waterLfo;
   }
 
   // ==========================================================================
@@ -393,22 +443,26 @@ export class ProceduralAudio {
     let lastVol = -1;
     let lastMuted: boolean | null = null;
     let lastScreen: GameScreen | null = null;
+    let lastRoom: RoomId | null = null;
 
     const unsubStore = gameStore.subscribe((state) => {
       if (
         state.settings.masterVolume !== lastVol ||
         state.settings.muted !== lastMuted ||
-        state.screen !== lastScreen
+        state.screen !== lastScreen ||
+        state.currentRoom !== lastRoom
       ) {
         lastVol = state.settings.masterVolume;
         lastMuted = state.settings.muted;
         lastScreen = state.screen;
+        lastRoom = state.currentRoom;
         this.applyVolumeSettings();
       }
     });
     this.unsubscribers.push(unsubStore);
 
     this.unsubscribers.push(
+      // Milestone 1 audio events
       eventBus.on('audio:footstep', (p) => this.playFootstep(p.sprinting, p.crouched, p.surface)),
       eventBus.on('audio:drawer', (p) => this.playDrawerSlide(p.open)),
       eventBus.on('audio:azulejo_slide', (p) => this.playAzulejoSlide(p.solved)),
@@ -427,13 +481,25 @@ export class ProceduralAudio {
       eventBus.on('audio:fradinho_pacified', () => this.playFradinhoPacified()),
       eventBus.on('audio:moura_whisper', () => this.playMouraWhisper()),
       eventBus.on('audio:clue_discovered', () => this.playClueDiscovered()),
-      eventBus.on('audio:victory_chord', () => this.playVictoryChord())
+      eventBus.on('audio:victory_chord', () => this.playVictoryChord()),
+
+      // Milestone 2 audio events
+      eventBus.on('audio:piano_note', (p) => this.playPianoNote(p.noteIndex, Boolean(p.solved))),
+      eventBus.on('audio:bell_sao_jorge', () => this.playBellSaoJorge()),
+      eventBus.on('audio:clock_chime', (p) => this.playClockChime(p.midnight)),
+      eventBus.on('audio:coca_spring', (p) => this.playCocaSpring(p.intensity)),
+      eventBus.on('audio:coca_jaw_clack', (p) => this.playCocaJawClack(p.intensity)),
+      eventBus.on('audio:coca_pike_strike', () => this.playCocaPikeStrike()),
+      eventBus.on('audio:moura_chant', (p) => this.playMouraChant(p.intensity)),
+      eventBus.on('audio:water_drain', () => this.playWaterDrain()),
+      eventBus.on('audio:ward_socketed', (p) => this.playWardSocketed(p.count)),
+      eventBus.on('audio:portao_unbar', () => this.playPortaoUnbar())
     );
   }
 
   private applyVolumeSettings(): void {
     if (!this.ctx || !this.masterGain || !this.ambienceGain) return;
-    const { settings, screen } = gameStore.getState();
+    const { settings, screen, currentRoom, puzzles } = gameStore.getState();
     const now = this.ctx.currentTime;
     const targetMaster = settings.muted ? 0 : Math.max(0, Math.min(1, settings.masterVolume));
     this.masterGain.gain.setTargetAtTime(targetMaster, now, 0.04);
@@ -441,6 +507,19 @@ export class ProceduralAudio {
     const ambienceScale =
       screen === 'paused' ? 0.35 : screen === 'victory' ? 0.45 : screen === 'title' ? 0.55 : 0.88;
     this.ambienceGain.gain.setTargetAtTime(ambienceScale, now, 0.12);
+
+    if (this.waterGain) {
+      const inCisterna = screen === 'playing' && currentRoom === 'cisterna';
+      const inAdega = screen === 'playing' && currentRoom === 'adega';
+      const targetWater = inCisterna
+        ? puzzles.mouraAppeased
+          ? 0.045
+          : 0.115
+        : inAdega
+          ? 0.025
+          : 0;
+      this.waterGain.gain.setTargetAtTime(targetWater, now, 0.45);
+    }
   }
 
   private isReady(): boolean {
@@ -505,7 +584,7 @@ export class ProceduralAudio {
   private playFootstep(
     sprinting: boolean,
     crouched: boolean,
-    surface: 'parquet' | 'stone'
+    surface: 'parquet' | 'stone' | 'marble' | 'water'
   ): void {
     if (!this.isReady() || !this.ctx || !this.sfxGain) return;
     const ctx = this.ctx;
@@ -517,7 +596,14 @@ export class ProceduralAudio {
     // Heel thud
     const osc = ctx.createOscillator();
     osc.type = 'sine';
-    const baseFreq = surface === 'parquet' ? 132 * pitchJitter : 96 * pitchJitter;
+    const baseFreq =
+      surface === 'parquet'
+        ? 132 * pitchJitter
+        : surface === 'marble'
+          ? 162 * pitchJitter
+          : surface === 'water'
+            ? 88 * pitchJitter
+            : 96 * pitchJitter;
     osc.frequency.setValueAtTime(baseFreq, now);
     osc.frequency.exponentialRampToValueAtTime(42, now + 0.075);
 
@@ -545,6 +631,48 @@ export class ProceduralAudio {
         false,
         (Math.random() - 0.5) * 0.16
       );
+    } else if (surface === 'marble') {
+      // Crisp lioz marble heel click with grand hall echo
+      this.createNoiseBurst(
+        this.whiteNoiseBuffer,
+        'bandpass',
+        2350 * pitchJitter,
+        1350 * pitchJitter,
+        4.2,
+        0.055,
+        vol * 0.32,
+        now,
+        true,
+        (Math.random() - 0.5) * 0.18
+      );
+    } else if (surface === 'water') {
+      // Shallow subterranean stone-water splash + droplet ripple
+      this.createNoiseBurst(
+        this.pinkNoiseBuffer,
+        'bandpass',
+        1180 * pitchJitter,
+        440 * pitchJitter,
+        1.8,
+        0.16,
+        vol * 0.34,
+        now,
+        true,
+        (Math.random() - 0.5) * 0.25
+      );
+      const drop = ctx.createOscillator();
+      drop.type = 'sine';
+      const df = 680 + Math.random() * 420;
+      drop.frequency.setValueAtTime(df * 0.72, now + 0.03);
+      drop.frequency.exponentialRampToValueAtTime(df * 1.45, now + 0.095);
+      const dg = ctx.createGain();
+      dg.gain.setValueAtTime(0.0001, now + 0.03);
+      dg.gain.linearRampToValueAtTime(vol * 0.14, now + 0.042);
+      dg.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      drop.connect(dg);
+      dg.connect(this.sfxGain);
+      if (this.reverbInput) dg.connect(this.reverbInput);
+      drop.start(now + 0.03);
+      drop.stop(now + 0.12);
     } else {
       // Stone flagstone crisp tap with light room echo
       this.createNoiseBurst(
@@ -1126,6 +1254,583 @@ export class ProceduralAudio {
     const arp = [293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66];
     arp.forEach((freq, i) => {
       this.pluckGuitarraNote(freq, now + 0.15 + i * 0.12, 0.2, (i - 3) * 0.16);
+    });
+  }
+
+  // ==========================================================================
+  // Milestone 2 Procedural Synthesizers
+  // (Erard Piano, Sino de São Jorge, Relógio, A Coca, A Moura, Signo-Saimão)
+  // ==========================================================================
+
+  private strikeErardVoice(
+    freq: number,
+    startTime: number,
+    peakGain: number,
+    decaySec = 2.6,
+    panValue = 0
+  ): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+
+    // Warm felt hammer transient
+    this.createNoiseBurst(
+      this.pinkNoiseBuffer,
+      'lowpass',
+      1150,
+      360,
+      0.9,
+      0.032,
+      peakGain * 0.45,
+      startTime,
+      false,
+      panValue
+    );
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(5400, freq * 10), startTime);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 2.2), startTime + decaySec * 0.55);
+    lp.Q.value = 0.9;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, startTime);
+    env.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
+    env.gain.exponentialRampToValueAtTime(peakGain * 0.36, startTime + 0.32);
+    env.gain.exponentialRampToValueAtTime(0.0001, startTime + decaySec);
+
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = panValue;
+
+    const partials: Array<{ ratio: number; type: OscillatorType; amp: number }> = [
+      { ratio: 1.0, type: 'triangle', amp: 1.0 },
+      { ratio: 1.0014, type: 'sine', amp: 0.45 },
+      { ratio: 2.001, type: 'sine', amp: 0.32 },
+      { ratio: 3.004, type: 'sine', amp: 0.14 },
+    ];
+
+    const stopAt = startTime + decaySec + 0.08;
+    for (const part of partials) {
+      const osc = ctx.createOscillator();
+      osc.type = part.type;
+      osc.frequency.setValueAtTime(freq * part.ratio, startTime);
+      const pg = ctx.createGain();
+      pg.gain.value = part.amp;
+      osc.connect(pg);
+      pg.connect(lp);
+      osc.start(startTime);
+      osc.stop(stopAt);
+    }
+
+    lp.connect(env);
+    env.connect(panner);
+    panner.connect(this.sfxGain);
+    if (this.reverbInput) panner.connect(this.reverbInput);
+  }
+
+  private playPianoNote(noteIndex: number, solved: boolean): void {
+    if (!this.isReady() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    // 5 warm 19th-century Erard Grand Piano pitches: C4, E4, F4, G4, A4
+    const pitches = [261.63, 329.63, 349.23, 392.0, 440.0];
+    const idx = Math.max(0, Math.min(pitches.length - 1, noteIndex));
+    const pan = (idx - 2) * 0.16;
+
+    this.strikeErardVoice(pitches[idx], now, 0.24, 2.5, pan);
+
+    if (solved) {
+      // Resonant 19th-century salon resolution chord + wooden soundboard unlatch
+      const chord = [261.63, 329.63, 392.0, 440.0, 523.25, 659.25];
+      chord.forEach((freq, i) => {
+        this.strikeErardVoice(freq, now + 0.18 + i * 0.07, 0.16, 3.6, (i - 2.5) * 0.14);
+      });
+      this.playUnlock();
+    }
+  }
+
+  private playBellSaoJorge(): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Clapper strike transient
+    this.createNoiseBurst(
+      this.whiteNoiseBuffer,
+      'bandpass',
+      3800,
+      2100,
+      3.5,
+      0.04,
+      0.26,
+      now,
+      true
+    );
+
+    // Rich metallic bronze bell inharmonic partial stack (fundamental ~587.33 Hz D5)
+    const base = 587.33;
+    const partials: Array<{ ratio: number; gain: number; decay: number }> = [
+      { ratio: 0.5, gain: 0.14, decay: 3.1 }, // Hum tone
+      { ratio: 1.0, gain: 0.26, decay: 2.8 }, // Prime
+      { ratio: 1.2, gain: 0.16, decay: 2.2 }, // Minor third tierce
+      { ratio: 1.5, gain: 0.12, decay: 1.9 }, // Quint
+      { ratio: 2.0, gain: 0.2, decay: 1.65 }, // Nominal
+      { ratio: 2.76, gain: 0.1, decay: 1.1 }, // Upper bronze shimmer
+      { ratio: 3.92, gain: 0.07, decay: 0.72 }, // High strike ring
+    ];
+
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base * p.ratio, now);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(p.gain, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      if (this.reverbInput) g.connect(this.reverbInput);
+
+      osc.start(now);
+      osc.stop(now + p.decay + 0.05);
+    }
+  }
+
+  private playClockChime(midnight: boolean): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Deep mahogany grandfather clock escapement tick-tock
+    [0, 0.22].forEach((offset, i) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(i === 0 ? 190 : 148, t);
+      osc.frequency.exponentialRampToValueAtTime(64, t + 0.055);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      if (this.reverbInput) g.connect(this.reverbInput);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    });
+
+    if (midnight) {
+      // Majestic 4-toll St. John's Midnight bronze chime + pendulum compartment latch
+      const tolls = [220.0, 196.0, 164.81, 146.83];
+      tolls.forEach((freq, idx) => {
+        const t = now + 0.28 + idx * 0.44;
+        [1.0, 2.0, 2.756].forEach((ratio, pIdx) => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * ratio, t);
+          const g = ctx.createGain();
+          const amp = pIdx === 0 ? 0.22 : pIdx === 1 ? 0.11 : 0.06;
+          const dur = idx === tolls.length - 1 ? 3.2 : 1.7;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(amp, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g);
+          g.connect(this.sfxGain!);
+          if (this.reverbInput) g.connect(this.reverbInput);
+          osc.start(t);
+          osc.stop(t + dur + 0.06);
+        });
+      });
+    }
+  }
+
+  private playCocaSpring(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastCocaSpringTime < 0.42) return;
+    this.lastCocaSpringTime = now;
+
+    const clamped = Math.max(0.2, Math.min(1, intensity));
+
+    // Groaning iron coil-springs & flexing chestnut barrel hoops
+    const carrier = ctx.createOscillator();
+    carrier.type = 'sawtooth';
+    const startFreq = 92 + Math.random() * 28;
+    carrier.frequency.setValueAtTime(startFreq, now);
+    carrier.frequency.exponentialRampToValueAtTime(startFreq * 1.48, now + 0.22);
+    carrier.frequency.exponentialRampToValueAtTime(startFreq * 0.74, now + 0.56);
+
+    const mod = ctx.createOscillator();
+    mod.type = 'sine';
+    mod.frequency.setValueAtTime(24 + clamped * 16, now);
+    const modGain = ctx.createGain();
+    modGain.gain.value = 34 * clamped;
+    mod.connect(modGain);
+    modGain.connect(carrier.frequency);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(420, now);
+    bp.frequency.exponentialRampToValueAtTime(1120, now + 0.24);
+    bp.frequency.exponentialRampToValueAtTime(340, now + 0.58);
+    bp.Q.value = 6.5;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.22 * clamped, now + 0.07);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+
+    carrier.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxGain);
+    if (this.reverbInput) g.connect(this.reverbInput);
+
+    carrier.start(now);
+    mod.start(now);
+    carrier.stop(now + 0.65);
+    mod.stop(now + 0.65);
+
+    // Metallic iron scrape rattle
+    this.createNoiseBurst(
+      this.whiteNoiseBuffer,
+      'bandpass',
+      1600,
+      2600,
+      6.0,
+      0.18,
+      0.12 * clamped,
+      now + 0.05,
+      true,
+      (Math.random() - 0.5) * 0.4
+    );
+  }
+
+  private playCocaJawClack(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastCocaJawTime < 0.25) return;
+    this.lastCocaJawTime = now;
+
+    const clamped = Math.max(0.25, Math.min(1, intensity));
+
+    // Double hollow wooden draconic jaw snap ("clac-clac!")
+    [0, 0.115].forEach((offset, idx) => {
+      const t = now + offset;
+      const pitch = idx === 0 ? 480 : 410;
+
+      // Hollow wooden skull cavity thump
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(118, t + 0.048);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = idx === 0 ? 780 : 690;
+      bp.Q.value = 4.2;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.36 * clamped, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.068);
+
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxGain!);
+      if (this.reverbInput) g.connect(this.reverbInput);
+
+      osc.start(t);
+      osc.stop(t + 0.078);
+
+      // Crisp split-wood jaw slap crack
+      this.createNoiseBurst(
+        this.whiteNoiseBuffer,
+        'bandpass',
+        1450,
+        820,
+        3.2,
+        0.045,
+        0.3 * clamped,
+        t,
+        true,
+        idx === 0 ? -0.18 : 0.18
+      );
+    });
+  }
+
+  private playCocaPikeStrike(): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // 1. Heavy iron spring-loaded pike release clank
+    this.createNoiseBurst(this.pinkNoiseBuffer, 'bandpass', 620, 1950, 2.2, 0.22, 0.46, now, true);
+
+    const rail = ctx.createOscillator();
+    rail.type = 'sawtooth';
+    rail.frequency.setValueAtTime(240, now);
+    rail.frequency.exponentialRampToValueAtTime(78, now + 0.28);
+    const rf = ctx.createBiquadFilter();
+    rf.type = 'bandpass';
+    rf.frequency.value = 680;
+    rf.Q.value = 3.5;
+    const rg = ctx.createGain();
+    rg.gain.setValueAtTime(0.32, now);
+    rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    rail.connect(rf);
+    rf.connect(rg);
+    rg.connect(this.sfxGain);
+    if (this.reverbInput) rg.connect(this.reverbInput);
+    rail.start(now);
+    rail.stop(now + 0.36);
+
+    // 2. Crisp filigree silver earring shear ring
+    [2960, 4186, 5274].forEach((freq, i) => {
+      const t = now + 0.14 + i * 0.025;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.14 - i * 0.03, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      if (this.reverbInput) g.connect(this.reverbInput);
+      osc.start(t);
+      osc.stop(t + 1.2);
+    });
+
+    // 3. Monção Rite victory Guitarra cadence
+    [293.66, 440.0, 587.33, 739.99].forEach((freq, i) => {
+      this.pluckGuitarraNote(freq, now + 0.42 + i * 0.09, 0.17, (i - 1.5) * 0.2);
+    });
+  }
+
+  private playMouraChant(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastMouraChantTime < 1.8) return;
+    this.lastMouraChantTime = now;
+
+    const clamped = Math.max(0.2, Math.min(1, intensity));
+
+    // Reverberant wordless canto mourisco vocal pad (Hijaz / Phrygian Dominant intervals)
+    const phrases: number[][] = [
+      [293.66, 311.13, 369.99, 440.0], // D4 Eb4 F#4 A4
+      [440.0, 369.99, 311.13, 293.66], // A4 F#4 Eb4 D4
+      [369.99, 440.0, 466.16, 440.0], // F#4 A4 Bb4 A4
+    ];
+    const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+
+    phrase.forEach((freq, i) => {
+      const t = now + i * 0.46;
+      const dur = 1.45;
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+
+      // Gentle expressive vocal vibrato
+      const vib = ctx.createOscillator();
+      vib.type = 'sine';
+      vib.frequency.value = 5.1;
+      const vibDepth = ctx.createGain();
+      vibDepth.gain.value = freq * 0.011;
+      vib.connect(vibDepth);
+      vibDepth.connect(osc.frequency);
+
+      // Dual vowel formant filters ("oo" / "ah" ethereal vocal choir)
+      const f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.value = 640;
+      f1.Q.value = 4.6;
+
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.value = 1320;
+      f2.Q.value = 5.2;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.11 * clamped, t + 0.32);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (i % 2 === 0 ? -0.35 : 0.35) * clamped;
+
+      osc.connect(f1);
+      osc.connect(f2);
+      f1.connect(g);
+      f2.connect(g);
+      g.connect(pan);
+      pan.connect(this.sfxGain!);
+      if (this.reverbInput) pan.connect(this.reverbInput);
+
+      osc.start(t);
+      vib.start(t);
+      osc.stop(t + dur + 0.05);
+      vib.stop(t + dur + 0.05);
+    });
+
+    // Subtle subterranean water lapping swell beneath the chant
+    this.createNoiseBurst(
+      this.pinkNoiseBuffer,
+      'bandpass',
+      580,
+      310,
+      2.6,
+      1.6,
+      0.13 * clamped,
+      now + 0.1,
+      true
+    );
+  }
+
+  private playWaterDrain(): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Soothing Cisterna draining stone sluice wash
+    this.createNoiseBurst(
+      this.pinkNoiseBuffer,
+      'lowpass',
+      1150,
+      210,
+      1.3,
+      2.8,
+      0.34,
+      now,
+      true
+    );
+
+    // Peaceful Desencantamento emerald-gold crystalline harp arpeggio
+    const notes = [293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((freq, i) => {
+      const t = now + 0.18 + i * 0.16;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (i - 3) * 0.18;
+
+      osc.connect(g);
+      g.connect(pan);
+      pan.connect(this.sfxGain!);
+      if (this.reverbInput) pan.connect(this.reverbInput);
+
+      osc.start(t);
+      osc.stop(t + 2.15);
+    });
+  }
+
+  private playWardSocketed(count: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const stage = Math.max(1, Math.min(3, count));
+
+    // Heavy lioz stone pedestal socket thud
+    const thud = ctx.createOscillator();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(128, now);
+    thud.frequency.exponentialRampToValueAtTime(44, now + 0.16);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.32, now);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    thud.connect(tg);
+    tg.connect(this.sfxGain);
+    thud.start(now);
+    thud.stop(now + 0.22);
+
+    // Ascending Signo-Saimão harmonic golden chord (grows with 1 -> 2 -> 3 Wards!)
+    const chords: Record<number, number[]> = {
+      1: [293.66, 440.0, 587.33],
+      2: [293.66, 369.99, 440.0, 587.33, 739.99],
+      3: [146.83, 293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66],
+    };
+
+    const chord = chords[stage];
+    chord.forEach((freq, i) => {
+      const t = now + 0.08 + i * 0.075;
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(stage === 3 ? 0.11 : 0.13, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (stage === 3 ? 3.2 : 1.9));
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = ((i / Math.max(1, chord.length - 1)) - 0.5) * 0.7;
+
+      osc.connect(g);
+      g.connect(pan);
+      pan.connect(this.sfxGain!);
+      if (this.reverbInput) pan.connect(this.reverbInput);
+
+      osc.start(t);
+      osc.stop(t + (stage === 3 ? 3.3 : 2.0));
+    });
+  }
+
+  private playPortaoUnbar(): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // 1. Crystalline solstice mist barrier shattering
+    for (let i = 0; i < 9; i++) {
+      const t = now + i * 0.045;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1760 + i * 260 + Math.random() * 140, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      if (this.reverbInput) g.connect(this.reverbInput);
+      osc.start(t);
+      osc.stop(t + 0.6);
+    }
+
+    // 2. Heavy wrought-iron Portão Nobre bolt retraction & tall iron gates swinging wide
+    this.createNoiseBurst(this.pinkNoiseBuffer, 'lowpass', 240, 110, 1.8, 2.2, 0.52, now + 0.25, true);
+
+    const ironGroan = ctx.createOscillator();
+    ironGroan.type = 'sawtooth';
+    ironGroan.frequency.setValueAtTime(108, now + 0.3);
+    ironGroan.frequency.exponentialRampToValueAtTime(72, now + 2.0);
+    const gf = ctx.createBiquadFilter();
+    gf.type = 'bandpass';
+    gf.frequency.value = 390;
+    gf.Q.value = 5.0;
+    const gg = ctx.createGain();
+    gg.gain.setValueAtTime(0.0001, now + 0.3);
+    gg.gain.linearRampToValueAtTime(0.14, now + 0.72);
+    gg.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+    ironGroan.connect(gf);
+    gf.connect(gg);
+    gg.connect(this.sfxGain);
+    if (this.reverbInput) gg.connect(this.reverbInput);
+    ironGroan.start(now + 0.3);
+    ironGroan.stop(now + 2.15);
+
+    // 3. Radiant golden Sintra dawn harmonic chord bloom
+    const dawn = [146.83, 220.0, 293.66, 369.99, 554.37, 587.33];
+    dawn.forEach((freq, i) => {
+      const t = now + 0.5 + i * 0.1;
+      this.pluckGuitarraNote(freq, t, 0.16, (i - 2.5) * 0.18);
     });
   }
 }

@@ -177,7 +177,8 @@ export class FradinhoEntity {
     this.hudSyncAccum += dt;
     if (this.hudSyncAccum >= HUD_SYNC_INTERVAL) {
       this.hudSyncAccum = 0;
-      const approaching = this.stateTimer < 3.5;
+      const inUpperWing = playerPos.distanceTo(this.palace.keyholePosition) <= 15.0;
+      const approaching = inUpperWing && this.stateTimer < 3.5;
       const angle = approaching
         ? this.computeRadarAngle(this.palace.keyholePosition, playerPos, playerForward)
         : null;
@@ -208,19 +209,25 @@ export class FradinhoEntity {
     const sealed = gameStore.getState().puzzles.keyholeWaxSealed;
     const progress = THREE.MathUtils.clamp(this.stateElapsed / KEYHOLE_PROBE_DURATION, 0, 1);
 
-    // Periodic keyhole scratching sound cue
+    const inUpperWing = playerPos.distanceTo(this.palace.keyholePosition) <= 15.0;
+
+    // Periodic keyhole scratching sound cue (only audible in upper wing)
     this.soundAccum += dt;
     if (this.soundAccum >= 0.95) {
       this.soundAccum = 0;
-      eventBus.emit('audio:fradinho_keyhole', { intensity: 0.55 + progress * 0.45 });
+      if (inUpperWing) {
+        eventBus.emit('audio:fradinho_keyhole', { intensity: 0.55 + progress * 0.45 });
+      }
     }
 
     // If player applied Crimson Sealing Wax, Fradinho is blocked!
     if (sealed && this.stateElapsed >= 2.1) {
       if (!this.blockedNotifiedThisProbe) {
         this.blockedNotifiedThisProbe = true;
-        eventBus.emit('audio:fradinho_giggle', { distance: 2.5 });
-        gameStore.getState().pushToast('toast.fradinho_blocked', 'ward', 5200);
+        if (inUpperWing) {
+          eventBus.emit('audio:fradinho_giggle', { distance: 2.5 });
+          gameStore.getState().pushToast('toast.fradinho_blocked', 'ward', 5200);
+        }
       }
       this.fsmState = 'WALL_WHISPERS';
       this.stateTimer = 25.0;
@@ -239,8 +246,12 @@ export class FradinhoEntity {
     this.hudSyncAccum += dt;
     if (this.hudSyncAccum >= HUD_SYNC_INTERVAL) {
       this.hudSyncAccum = 0;
-      const angle = this.computeRadarAngle(this.palace.keyholePosition, playerPos, playerForward);
-      this.pushHudState(angle, 0.65 + progress * 0.35, progress, false);
+      if (!inUpperWing) {
+        this.pushHudState(null, 0, 0, false);
+      } else {
+        const angle = this.computeRadarAngle(this.palace.keyholePosition, playerPos, playerForward);
+        this.pushHudState(angle, 0.65 + progress * 0.35, progress, false);
+      }
     }
   }
 

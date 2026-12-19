@@ -2,6 +2,7 @@ import { createStore } from 'zustand/vanilla';
 import {
   ITEM_IDS,
   type BilingualText,
+  type CocaHUDState,
   type CodexEntry,
   type ControlMode,
   type CraftingRecipe,
@@ -13,14 +14,17 @@ import {
   type ItemId,
   type Language,
   type LanternLevel,
+  type MouraHUDState,
   type PuzzleState,
+  type RoomId,
+  type ThreatRadarState,
   type ToastMessage,
 } from '../types';
 import { getBilingual } from '../i18n/translations';
 import { eventBus } from '../core/EventBus';
 
 // ============================================================================
-// Master Item Catalog
+// Master Item Catalog (Milestone 1 + Milestone 2)
 // ============================================================================
 export const ITEM_CATALOG: Record<ItemId, InventoryItem> = {
   [ITEM_IDS.SAL_GROSSO]: {
@@ -127,6 +131,61 @@ export const ITEM_CATALOG: Record<ItemId, InventoryItem> = {
     inspectable: true,
     quickSlotEligible: true,
     isWard: true,
+    wardIndex: 3,
+  },
+
+  // Milestone 2 items
+  [ITEM_IDS.SINO_SAO_JORGE]: {
+    id: ITEM_IDS.SINO_SAO_JORGE,
+    nameKey: 'item.sino_sao_jorge.name',
+    descKey: 'item.sino_sao_jorge.desc',
+    icon: '🔔',
+    inspectable: true,
+    quickSlotEligible: true,
+  },
+  [ITEM_IDS.PARTITURA_MODINHA]: {
+    id: ITEM_IDS.PARTITURA_MODINHA,
+    nameKey: 'item.partitura_modinha.name',
+    descKey: 'item.partitura_modinha.desc',
+    icon: '🎼',
+    inspectable: true,
+    quickSlotEligible: false,
+  },
+  [ITEM_IDS.CHAVE_ADEGA]: {
+    id: ITEM_IDS.CHAVE_ADEGA,
+    nameKey: 'item.chave_adega.name',
+    descKey: 'item.chave_adega.desc',
+    icon: '🗝️',
+    inspectable: false,
+    quickSlotEligible: false,
+  },
+  [ITEM_IDS.ALECRIM]: {
+    id: ITEM_IDS.ALECRIM,
+    nameKey: 'item.alecrim.name',
+    descKey: 'item.alecrim.desc',
+    icon: '🌿',
+    inspectable: true,
+    quickSlotEligible: true,
+  },
+  [ITEM_IDS.WARD_I]: {
+    id: ITEM_IDS.WARD_I,
+    nameKey: 'item.ward_i.name',
+    descKey: 'item.ward_i.desc',
+    icon: '💍',
+    inspectable: true,
+    quickSlotEligible: true,
+    isWard: true,
+    wardIndex: 1,
+  },
+  [ITEM_IDS.WARD_II]: {
+    id: ITEM_IDS.WARD_II,
+    nameKey: 'item.ward_ii.name',
+    descKey: 'item.ward_ii.desc',
+    icon: '🔱',
+    inspectable: true,
+    quickSlotEligible: true,
+    isWard: true,
+    wardIndex: 2,
   },
 };
 
@@ -167,6 +226,18 @@ export const CODEX_CATALOG: CodexEntry[] = [
     bodyKey: 'codex.azulejo_clue.body',
   },
   {
+    id: 'modinha_clue',
+    category: 'correspondence',
+    titleKey: 'codex.modinha_clue.title',
+    bodyKey: 'codex.modinha_clue.body',
+  },
+  {
+    id: 'relogio_ritual',
+    category: 'correspondence',
+    titleKey: 'codex.relogio_ritual.title',
+    bodyKey: 'codex.relogio_ritual.body',
+  },
+  {
     id: 'bestiary_fradinho',
     category: 'bestiary',
     titleKey: 'codex.bestiary_fradinho.title',
@@ -174,17 +245,17 @@ export const CODEX_CATALOG: CodexEntry[] = [
     artImage: './art/concept_antagonists_2.jpg',
   },
   {
-    id: 'bestiary_moura',
-    category: 'bestiary',
-    titleKey: 'codex.bestiary_moura.title',
-    bodyKey: 'codex.bestiary_moura.body',
-    artImage: './art/concept_antagonists_1.jpg',
-  },
-  {
     id: 'bestiary_coca',
     category: 'bestiary',
     titleKey: 'codex.bestiary_coca.title',
     bodyKey: 'codex.bestiary_coca.body',
+    artImage: './art/concept_antagonists_1.jpg',
+  },
+  {
+    id: 'bestiary_moura',
+    category: 'bestiary',
+    titleKey: 'codex.bestiary_moura.title',
+    bodyKey: 'codex.bestiary_moura.body',
     artImage: './art/concept_antagonists_1.jpg',
   },
   {
@@ -210,11 +281,12 @@ export const CODEX_CATALOG: CodexEntry[] = [
   },
 ];
 
-// Solvable in exactly 5 clean moves from [1, -1, 2, 0, 3, 5, 6, 4, 7] -> [0,1,2,3,4,5,6,7,-1]
+// Solvable in exactly 5 clean moves -> [0,1,2,3,4,5,6,7,-1]
 export const INITIAL_AZULEJO_BOARD = [1, -1, 2, 0, 3, 5, 6, 4, 7];
 
 function createInitialPuzzleState(): PuzzleState {
   return {
+    // Milestone 1
     contadorDrawersOpen: [false, false, false, false],
     contadorSegredoRevealed: false,
     contadorSegredoOpen: false,
@@ -223,7 +295,7 @@ function createInitialPuzzleState(): PuzzleState {
     pocketWatchOpened: false,
     ouroFalsoInspected: false,
     ouroFalsoRejected: false,
-    armillaryRings: [0, 2, 5], // Target: [3, 6, 9]
+    armillaryRings: [0, 2, 5],
     armillarySolved: false,
     keyholeWaxSealed: false,
     bibliotecaDrapesClosed: false,
@@ -236,6 +308,27 @@ function createInitialPuzzleState(): PuzzleState {
     wardIIISpawned: false,
     wardIIICollected: false,
     escapeDoorUnlocked: false,
+
+    // Milestone 2
+    sinoCollected: false,
+    relogioStep: 0,
+    relogioSolved: false,
+    salaoWindowDrapesClosed: false,
+    mirrorsDraped: [false, false],
+    pianoProgress: 0,
+    pianoSolved: false,
+    adegaDoorUnlocked: false,
+    adegaMirrorStep: 0,
+    adegaMirrorAligned: false,
+    adegaPikeFired: false,
+    cocaBanished: false,
+    wardISpawned: false,
+    wardICollected: false,
+    mouraAppeased: false,
+    wardIISpawned: false,
+    wardIICollected: false,
+    wardsSocketed: [false, false, false],
+    portaoUnbarred: false,
   };
 }
 
@@ -249,11 +342,41 @@ function createInitialFradinhoState(): FradinhoHUDState {
   };
 }
 
+function createInitialCocaState(): CocaHUDState {
+  return {
+    state: 'PATROL_VAULT',
+    stunTimer: 0,
+    radarAngle: null,
+    radarIntensity: 0,
+    banished: false,
+  };
+}
+
+function createInitialMouraState(): MouraHUDState {
+  return {
+    state: 'LURE_CHANT',
+    radarAngle: null,
+    radarIntensity: 0,
+    appeased: false,
+  };
+}
+
+const DEFAULT_UNLOCKED_CODEX = [
+  'blueprint_overview',
+  'bestiary_fradinho',
+  'bestiary_coca',
+  'bestiary_moura',
+  'bestiary_lobisomem',
+  'bestiary_procissao',
+];
+
 // ============================================================================
 // Zustand Vanilla Store Definition
 // ============================================================================
 export interface GameStoreState {
   screen: GameScreen;
+  hasStartedRun: boolean;
+  currentRoom: RoomId;
   language: Language;
   settings: GameSettings;
   lanternLevel: LanternLevel;
@@ -264,6 +387,8 @@ export interface GameStoreState {
   unreadCodexCount: number;
   puzzles: PuzzleState;
   fradinho: FradinhoHUDState;
+  coca: CocaHUDState;
+  moura: MouraHUDState;
   toasts: ToastMessage[];
   startTimeMs: number | null;
   elapsedSeconds: number;
@@ -272,6 +397,9 @@ export interface GameStoreState {
 
   // Actions
   setScreen: (screen: GameScreen) => void;
+  returnToTitle: () => void;
+  resumeFromTitle: () => void;
+  setCurrentRoom: (room: RoomId) => void;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
@@ -290,13 +418,17 @@ export interface GameStoreState {
   markCodexRead: () => void;
   updatePuzzles: (partial: Partial<PuzzleState>) => void;
   updateFradinho: (partial: Partial<FradinhoHUDState>) => void;
+  updateCoca: (partial: Partial<CocaHUDState>) => void;
+  updateMoura: (partial: Partial<MouraHUDState>) => void;
   pushToast: (keyOrText: string | BilingualText, tone?: ToastMessage['tone'], durationMs?: number) => void;
   pruneToasts: (nowMs: number) => void;
   triggerMouraFlicker: (seconds: number) => void;
   tickTimers: (dt: number) => void;
+  getPrimaryThreatRadar: () => ThreatRadarState | null;
   getCurrentObjectiveKey: () => string;
   getQuickSlots: () => (ItemId | null)[];
   getSolvedPuzzleCount: () => number;
+  getClaimedWardCount: () => number;
   startNewGame: () => void;
 }
 
@@ -304,6 +436,8 @@ let nextToastId = 1;
 
 export const gameStore = createStore<GameStoreState>((set, get) => ({
   screen: 'title',
+  hasStartedRun: false,
+  currentRoom: 'biblioteca',
   language: 'pt',
   settings: {
     controlMode: 'pointerlock',
@@ -316,10 +450,12 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   hoverTarget: null,
   inspectingItemId: null,
   inventory: [],
-  codexUnlocked: ['blueprint_overview', 'bestiary_fradinho', 'bestiary_moura', 'bestiary_coca', 'bestiary_lobisomem', 'bestiary_procissao'],
+  codexUnlocked: [...DEFAULT_UNLOCKED_CODEX],
   unreadCodexCount: 0,
   puzzles: createInitialPuzzleState(),
   fradinho: createInitialFradinhoState(),
+  coca: createInitialCocaState(),
+  moura: createInitialMouraState(),
   toasts: [],
   startTimeMs: null,
   elapsedSeconds: 0,
@@ -329,9 +465,35 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   setScreen: (screen) =>
     set((s) => ({
       screen,
-      startTimeMs: screen === 'playing' && s.startTimeMs === null ? performance.now() : s.startTimeMs,
+      hasStartedRun:
+        screen === 'victory'
+          ? false
+          : screen === 'playing'
+            ? true
+            : s.hasStartedRun,
+      startTimeMs:
+        screen === 'playing' && s.startTimeMs === null ? performance.now() : s.startTimeMs,
       unreadCodexCount: screen === 'codex' ? 0 : s.unreadCodexCount,
     })),
+
+  returnToTitle: () =>
+    set((s) => ({
+      screen: 'title',
+      hoverTarget: null,
+      inspectingItemId: null,
+      pointerLocked: false,
+      hasStartedRun: s.hasStartedRun,
+    })),
+
+  resumeFromTitle: () =>
+    set((s) => ({
+      screen: 'playing',
+      hasStartedRun: true,
+      startTimeMs: s.startTimeMs ?? performance.now(),
+    })),
+
+  setCurrentRoom: (currentRoom) =>
+    set((s) => (s.currentRoom === currentRoom ? s : { currentRoom })),
 
   setLanguage: (language) => set({ language }),
   toggleLanguage: () => set((s) => ({ language: s.language === 'pt' ? 'en' : 'pt' })),
@@ -427,7 +589,17 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
       fradinho: { ...s.fradinho, ...partial },
     })),
 
-  pushToast: (keyOrText, tone = 'info', durationMs = 4500) => {
+  updateCoca: (partial) =>
+    set((s) => ({
+      coca: { ...s.coca, ...partial },
+    })),
+
+  updateMoura: (partial) =>
+    set((s) => ({
+      moura: { ...s.moura, ...partial },
+    })),
+
+  pushToast: (keyOrText, tone = 'info', durationMs = 4600) => {
     const text = typeof keyOrText === 'string' ? getBilingual(keyOrText) : keyOrText;
     const msg: ToastMessage = {
       id: nextToastId++,
@@ -463,9 +635,69 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
     }
   },
 
+  getPrimaryThreatRadar: () => {
+    const { fradinho, coca, moura } = get();
+    const candidates: ThreatRadarState[] = [];
+
+    if (fradinho.radarAngle !== null && fradinho.radarIntensity > 0.04) {
+      const labelKey =
+        fradinho.state === 'COUNTING_LOOP'
+          ? 'hud.radar_counting'
+          : fradinho.state === 'MISCHIEF_PROWL'
+            ? 'hud.radar_prowl'
+            : 'hud.radar_keyhole';
+      candidates.push({
+        entity: 'fradinho',
+        angle: fradinho.radarAngle,
+        intensity: fradinho.radarIntensity,
+        labelKey,
+      });
+    }
+
+    if (coca.radarAngle !== null && coca.radarIntensity > 0.04) {
+      const labelKey =
+        coca.state === 'STUNNED_BELL'
+          ? 'hud.radar_coca_stunned'
+          : coca.state === 'COIL_TELEGRAPH' || coca.state === 'CORRIDOR_LUNGE'
+            ? 'hud.radar_coca_lunge'
+            : 'hud.radar_coca_patrol';
+      candidates.push({
+        entity: 'coca',
+        angle: coca.radarAngle,
+        intensity: coca.radarIntensity,
+        labelKey,
+      });
+    }
+
+    if (moura.radarAngle !== null && moura.radarIntensity > 0.04) {
+      const labelKey =
+        moura.state === 'WRATH_RIPPLE' ? 'hud.radar_moura_wrath' : 'hud.radar_moura_chant';
+      candidates.push({
+        entity: 'moura',
+        angle: moura.radarAngle,
+        intensity: moura.radarIntensity,
+        labelKey,
+      });
+    }
+
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => b.intensity - a.intensity);
+    return candidates[0];
+  },
+
   getCurrentObjectiveKey: () => {
     const { puzzles, inventory } = get();
-    if (puzzles.wardIIICollected || puzzles.wardIIISpawned) return 'obj.escape';
+    if (puzzles.portaoUnbarred) return 'obj.escape_portao';
+    if (puzzles.wardICollected && puzzles.wardIICollected && puzzles.wardIIICollected) {
+      return 'obj.saguao_ritual';
+    }
+    if (puzzles.escapeDoorUnlocked) {
+      if (!puzzles.adegaDoorUnlocked) return 'obj.salao_piano';
+      if (!puzzles.wardICollected) return 'obj.adega_coca';
+      if (!puzzles.wardIICollected) return 'obj.cisterna_moura';
+      return 'obj.saguao_ritual';
+    }
+    if (puzzles.wardIIICollected || puzzles.wardIIISpawned) return 'obj.open_saguao';
     if (puzzles.azulejoSolved && !puzzles.migasPlacedOnHearth) return 'obj.migas';
     if (puzzles.armillarySolved && !puzzles.azulejoSolved) return 'obj.azulejo';
     if (puzzles.daguerreotipoDecoded && !puzzles.armillarySolved) return 'obj.armillary';
@@ -477,17 +709,36 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   },
 
   getQuickSlots: () => {
-    const inv = get().inventory;
-    const priority: ItemId[] = [
-      ITEM_IDS.SAL_GROSSO,
-      ITEM_IDS.SELO_CERA,
-      ITEM_IDS.MIGAS,
-      ITEM_IDS.WARD_III,
-      ITEM_IDS.SIGNO_SAIMAO,
-    ];
+    const { inventory, currentRoom } = get();
+    const inSubsoloOrSaguao =
+      currentRoom === 'adega' || currentRoom === 'cisterna' || currentRoom === 'saguao';
+    const priority: ItemId[] = inSubsoloOrSaguao
+      ? [
+          ITEM_IDS.SINO_SAO_JORGE,
+          ITEM_IDS.SAL_GROSSO,
+          ITEM_IDS.ALECRIM,
+          ITEM_IDS.SIGNO_SAIMAO,
+          ITEM_IDS.WARD_I,
+          ITEM_IDS.WARD_II,
+          ITEM_IDS.WARD_III,
+          ITEM_IDS.SELO_CERA,
+          ITEM_IDS.MIGAS,
+        ]
+      : [
+          ITEM_IDS.SAL_GROSSO,
+          ITEM_IDS.SINO_SAO_JORGE,
+          ITEM_IDS.SELO_CERA,
+          ITEM_IDS.MIGAS,
+          ITEM_IDS.ALECRIM,
+          ITEM_IDS.WARD_III,
+          ITEM_IDS.SIGNO_SAIMAO,
+          ITEM_IDS.WARD_I,
+          ITEM_IDS.WARD_II,
+        ];
+
     const slots: (ItemId | null)[] = [];
     for (const id of priority) {
-      if (inv.includes(id) && slots.length < 4) {
+      if (inventory.includes(id) && slots.length < 4) {
         slots.push(id);
       }
     }
@@ -504,27 +755,38 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
     if (p.keyholeWaxSealed) count++;
     if (p.azulejoSolved) count++;
     if (p.migasPlacedOnHearth) count++;
+    if (p.relogioSolved) count++;
+    if (p.pianoSolved) count++;
+    if (p.cocaBanished) count++;
+    if (p.mouraAppeased) count++;
+    if (p.portaoUnbarred) count++;
     return count;
+  },
+
+  getClaimedWardCount: () => {
+    const p = get().puzzles;
+    return (
+      (p.wardICollected || p.wardsSocketed[0] ? 1 : 0) +
+      (p.wardIICollected || p.wardsSocketed[1] ? 1 : 0) +
+      (p.wardIIICollected || p.wardsSocketed[2] ? 1 : 0)
+    );
   },
 
   startNewGame: () => {
     set({
       screen: 'playing',
+      hasStartedRun: true,
+      currentRoom: 'biblioteca',
       lanternLevel: 'standard',
       hoverTarget: null,
       inspectingItemId: null,
       inventory: [],
-      codexUnlocked: [
-        'blueprint_overview',
-        'bestiary_fradinho',
-        'bestiary_moura',
-        'bestiary_coca',
-        'bestiary_lobisomem',
-        'bestiary_procissao',
-      ],
+      codexUnlocked: [...DEFAULT_UNLOCKED_CODEX],
       unreadCodexCount: 0,
       puzzles: createInitialPuzzleState(),
       fradinho: createInitialFradinhoState(),
+      coca: createInitialCocaState(),
+      moura: createInitialMouraState(),
       toasts: [],
       startTimeMs: performance.now(),
       elapsedSeconds: 0,

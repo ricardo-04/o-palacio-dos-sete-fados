@@ -17,11 +17,12 @@ import { InteractionSystem } from '../interaction/InteractionSystem';
 import { InspectionRig } from '../interaction/InspectionRig';
 import { PuzzleController } from '../puzzles/PuzzleController';
 import { FradinhoEntity } from '../entities/FradinhoEntity';
+import { CocaEntity } from '../entities/CocaEntity';
+import { MouraEntity } from '../entities/MouraEntity';
 import { ProceduralAudio } from '../audio/ProceduralAudio';
 import { UIManager } from '../ui/UIManager';
 
 export class Engine {
-  private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -35,6 +36,8 @@ export class Engine {
   private inspectionRig: InspectionRig;
   private puzzles: PuzzleController;
   private fradinho: FradinhoEntity;
+  private coca: CocaEntity;
+  private moura: MouraEntity;
   private audio: ProceduralAudio;
   private ui: UIManager;
 
@@ -45,8 +48,6 @@ export class Engine {
   private unsubscribers: (() => void)[] = [];
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
-    this.canvas = canvas;
-
     // 1. WebGL2 Renderer with ACES Filmic tone mapping & soft shadows
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -67,30 +68,32 @@ export class Engine {
       62,
       window.innerWidth / Math.max(1, window.innerHeight),
       0.08,
-      65
+      75
     );
     this.camera.layers.enable(LAYER_DEFAULT);
     this.camera.layers.enable(LAYER_COLLIDER);
     this.camera.layers.enable(LAYER_INTERACTABLE);
     this.scene.add(this.camera);
 
-    // 3. Build Procedural Textures, 19th-c Portuguese Palace & Lighting
+    // 3. Build Procedural Textures, 7-Space 19th-c Portuguese Palace & Lighting
     this.textures = createPalaceTextures();
     this.palace = buildPalace(this.scene, this.textures);
     this.lighting = new LightingManager(this.scene, this.camera, this.palace);
 
-    // 4. Input & First-Person Player Controller
+    // 4. Input & First-Person Player Controller (with smooth floorZones & room detection)
     this.input = new InputManager(canvas);
     this.player = new PlayerController(
       this.camera,
       this.input,
       this.palace.colliders,
+      this.palace.floorZones,
+      this.palace.roomBounds,
       this.palace.playerSpawn,
       this.palace.playerSpawnYaw
     );
     this.player.attachLanternViewmodel(this.palace.lanternViewmodel);
 
-    // 5. Interaction, 3D Inspection, Puzzle Spine & Folklore Antagonist AI
+    // 5. Interaction, 3D Inspection, Puzzle Spine & 3 Active Folklore Antagonists
     this.interaction = new InteractionSystem(
       this.camera,
       this.scene,
@@ -100,8 +103,10 @@ export class Engine {
     this.inspectionRig = new InspectionRig(canvas, this.textures);
     this.puzzles = new PuzzleController(this.palace);
     this.fradinho = new FradinhoEntity(this.scene, this.palace);
+    this.coca = new CocaEntity(this.scene, this.palace);
+    this.moura = new MouraEntity(this.scene, this.palace);
 
-    // 6. Procedural Web Audio & Bilingual Dark-Romanticism UI
+    // 6. Procedural Web Audio & Bilingual Dark-Romanticism UI (with Esc -> Pause -> Home)
     this.audio = new ProceduralAudio();
     this.ui = new UIManager(uiRoot, {
       onPlay: () => {
@@ -111,8 +116,14 @@ export class Engine {
       },
       onResume: () => {
         this.audio.start();
-        gameStore.getState().setScreen('playing');
+        gameStore.getState().resumeFromTitle();
         this.input.requestPointerLock();
+      },
+      onReturnHome: () => {
+        this.inspectionRig.close();
+        this.input.exitPointerLock(true);
+        this.input.clearKeys();
+        gameStore.getState().returnToTitle();
       },
       onRestart: () => {
         this.audio.start();
@@ -134,7 +145,7 @@ export class Engine {
   private wireEvents(): void {
     this.unsubscribers.push(
       eventBus.on('inspect:open', ({ itemId }) => {
-        this.input.exitPointerLock();
+        this.input.exitPointerLock(true);
         this.input.clearKeys();
         this.inspectionRig.open(itemId);
       }),
@@ -154,16 +165,21 @@ export class Engine {
           });
         }
       }),
+      eventBus.on('player:pushback', ({ target, yaw }) => {
+        this.player.teleportTo(target, yaw);
+      }),
       eventBus.on('game:reset', () => {
         this.inspectionRig.close();
         this.puzzles.reset();
         this.fradinho.reset();
+        this.coca.reset();
+        this.moura.reset();
         this.player.reset(this.palace.playerSpawn, this.palace.playerSpawnYaw);
         this.input.clearKeys();
       }),
       eventBus.on('game:victory', () => {
         this.inspectionRig.close();
-        this.input.exitPointerLock();
+        this.input.exitPointerLock(true);
         this.input.clearKeys();
       })
     );
@@ -199,8 +215,8 @@ export class Engine {
     state.pruneToasts(nowMs);
     state.tickTimers(dt);
 
-    // Subtle atmospheric camera drift on the title/victory screens
-    if (state.screen === 'title' || state.screen === 'victory') {
+    // Subtle atmospheric camera drift on the title/victory screens (only if no active run paused on title)
+    if (state.screen === 'title' && !state.hasStartedRun) {
       const sway = Math.sin(this.elapsedSeconds * 0.25) * 0.14;
       this.camera.position.set(
         this.palace.playerSpawn.x + Math.sin(this.elapsedSeconds * 0.15) * 0.25,
@@ -208,16 +224,22 @@ export class Engine {
         this.palace.playerSpawn.z
       );
       this.camera.rotation.set(-0.04, this.palace.playerSpawnYaw + sway, 0, 'YXZ');
+    } else if (state.screen === 'victory') {
+      const sway = Math.sin(this.elapsedSeconds * 0.2) * 0.1;
+      this.camera.position.set(9.1, 1.75, 8.6);
+      this.camera.rotation.set(0.02, Math.PI + sway, 0, 'YXZ');
     } else if (state.screen === 'playing') {
       this.player.update(dt);
       this.interaction.update(dt);
     }
 
-    // Always tick animated world mechanisms, lighting, and Fradinho during active play / inspection
+    // Tick animated world mechanisms and all 3 folklore antagonists during active play / inspection
     if (state.screen === 'playing' || state.screen === 'inspecting') {
       this.puzzles.update(dt);
       this.player.getForwardDirection(this.forwardScratch);
       this.fradinho.update(dt, this.player.position, this.forwardScratch);
+      this.coca.update(dt, this.player.position, this.forwardScratch);
+      this.moura.update(dt, this.player.position, this.forwardScratch);
     }
 
     this.lighting.update(dt, this.elapsedSeconds);

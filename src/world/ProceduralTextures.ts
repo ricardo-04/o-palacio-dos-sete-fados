@@ -24,6 +24,15 @@ export interface PalaceTextures {
   bookSpines: THREE.CanvasTexture;
   globeMap: THREE.CanvasTexture;
   dustParticle: THREE.CanvasTexture;
+
+  // Milestone 2 procedural PBR & artefact textures
+  marbleCheckered: PBRTextureSet;
+  vaultStone: PBRTextureSet;
+  cisternaWater: THREE.CanvasTexture;
+  signoMedallion: THREE.CanvasTexture;
+  modinhaSheet: THREE.CanvasTexture;
+  mirrorMercury: THREE.CanvasTexture;
+  relogioDial: THREE.CanvasTexture;
 }
 
 // Deterministic PRNG for reproducible procedural craftsmanship
@@ -1203,6 +1212,611 @@ function createDustParticleTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createMarbleCheckeredTextures(): PBRTextureSet {
+  const size = 512;
+  const rng = mulberry32(188420);
+  const [cMap, ctx] = makeCanvas(size, size);
+  const [cBump, bCtx] = makeCanvas(size, size);
+  const [cRough, rCtx] = makeCanvas(size, size);
+
+  const tiles = 4;
+  const step = size / tiles;
+
+  bCtx.fillStyle = '#DEDEDE';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#383838';
+  rCtx.fillRect(0, 0, size, size);
+
+  for (let row = 0; row < tiles; row++) {
+    for (let col = 0; col < tiles; col++) {
+      const isLight = (row + col) % 2 === 0;
+      const ox = col * step;
+      const oy = row * step;
+
+      // Cream-white Lioz marble vs. dark charcoal Sintra marble
+      ctx.fillStyle = isLight ? '#E2DACB' : '#1E2229';
+      ctx.fillRect(ox, oy, step, step);
+
+      // Subtle polished marble stone blotches
+      for (let i = 0; i < 16; i++) {
+        const bx = ox + rng() * step;
+        const by = oy + rng() * step;
+        const br = 8 + rng() * 26;
+        ctx.fillStyle = isLight
+          ? 'rgba(188, 174, 152, 0.14)'
+          : 'rgba(64, 72, 86, 0.16)';
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Delicate mineral marble veins clipped to tile
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ox + 2, oy + 2, step - 4, step - 4);
+      ctx.clip();
+      ctx.strokeStyle = isLight
+        ? 'rgba(136, 122, 102, 0.28)'
+        : 'rgba(176, 168, 152, 0.19)';
+      ctx.lineWidth = 1.6;
+      for (let v = 0; v < 4; v++) {
+        ctx.beginPath();
+        let vx = ox + rng() * step;
+        let vy = oy + rng() * step;
+        ctx.moveTo(vx, vy);
+        for (let s = 0; s < 4; s++) {
+          vx += (rng() - 0.35) * 48;
+          vy += (rng() - 0.5) * 42;
+          ctx.lineTo(vx, vy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const rv = isLight ? 52 + Math.floor(rng() * 18) : 34 + Math.floor(rng() * 16);
+      rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rCtx.fillRect(ox + 2, oy + 2, step - 4, step - 4);
+    }
+  }
+
+  // Fine inlaid stone mortar seams
+  for (let i = 0; i <= tiles; i++) {
+    const p = i * step;
+    for (const [target, col, lw] of [
+      [ctx, '#6E685D', 3],
+      [bCtx, '#303030', 5],
+      [rCtx, '#DADADA', 5],
+    ] as const) {
+      target.strokeStyle = col;
+      target.lineWidth = lw;
+      target.beginPath();
+      target.moveTo(p, 0);
+      target.lineTo(p, size);
+      target.stroke();
+      target.beginPath();
+      target.moveTo(0, p);
+      target.lineTo(size, p);
+      target.stroke();
+    }
+  }
+
+  return {
+    map: toTexture(cMap, 4, 4, true),
+    bumpMap: toTexture(cBump, 4, 4, false),
+    roughnessMap: toTexture(cRough, 4, 4, false),
+  };
+}
+
+function createVaultStoneTextures(): PBRTextureSet {
+  const size = 512;
+  const rng = mulberry32(188421);
+  const [cMap, ctx] = makeCanvas(size, size);
+  const [cBump, bCtx] = makeCanvas(size, size);
+  const [cRough, rCtx] = makeCanvas(size, size);
+
+  ctx.fillStyle = '#4B4A46';
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#2A2A2A';
+  bCtx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = '#D8D8D8';
+  rCtx.fillRect(0, 0, size, size);
+
+  const rows = 6;
+  const rowH = size / rows;
+  for (let r = 0; r < rows; r++) {
+    const cols = 3;
+    const colW = size / cols;
+    const offset = r % 2 === 0 ? 0 : colW * 0.5;
+    for (let c = -1; c <= cols; c++) {
+      const bx = c * colW + offset;
+      const by = r * rowH;
+      const shade = Math.floor(66 + rng() * 32);
+      const dampGreen = rng() > 0.65 ? Math.floor(rng() * 14) : 0;
+      ctx.fillStyle = `rgb(${shade + 4},${shade + 2 + dampGreen},${shade - 6})`;
+      ctx.fillRect(bx + 4, by + 4, colW - 8, rowH - 8);
+
+      // Chiseled stone bump face
+      const bv = Math.floor(150 + rng() * 75);
+      bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bCtx.fillRect(bx + 5, by + 5, colW - 10, rowH - 10);
+
+      // Damp patches are glossier (lower roughness), dry stone is matte
+      const rv = dampGreen > 6 ? 115 : 195 + Math.floor(rng() * 35);
+      rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rCtx.fillRect(bx + 4, by + 4, colW - 8, rowH - 8);
+    }
+  }
+
+  // Subterranean mineral efflorescence & moss damp streaks
+  for (let i = 0; i < 480; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const rad = 3 + rng() * 18;
+    const roll = rng();
+    ctx.fillStyle =
+      roll < 0.35
+        ? 'rgba(34, 48, 36, 0.24)'
+        : roll < 0.7
+          ? 'rgba(28, 26, 24, 0.22)'
+          : 'rgba(136, 132, 118, 0.14)';
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Vertical damp seepage drips
+  for (let d = 0; d < 22; d++) {
+    const dx = rng() * size;
+    const dy = rng() * size * 0.4;
+    const dh = 80 + rng() * 220;
+    const grad = ctx.createLinearGradient(dx, dy, dx, dy + dh);
+    grad.addColorStop(0, 'rgba(24, 38, 32, 0.35)');
+    grad.addColorStop(1, 'rgba(24, 38, 32, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(dx, dy, 6 + rng() * 12, dh);
+  }
+
+  return {
+    map: toTexture(cMap, 3, 2, true),
+    bumpMap: toTexture(cBump, 3, 2, false),
+    roughnessMap: toTexture(cRough, 3, 2, false),
+  };
+}
+
+function createCisternaWaterTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const rng = mulberry32(188422);
+  const [canvas, ctx] = makeCanvas(size, size);
+
+  // Deep subterranean emerald-teal water base
+  ctx.fillStyle = '#0A2E2B';
+  ctx.fillRect(0, 0, size, size);
+
+  // Seamless wrapped caustic shimmer cells
+  for (let i = 0; i < 42; i++) {
+    const cx = rng() * size;
+    const cy = rng() * size;
+    const rx = 28 + rng() * 58;
+    const ry = 22 + rng() * 48;
+    const rot = rng() * Math.PI;
+    const isGold = rng() > 0.62;
+
+    // Draw wrapped across edges so tiling is 100% seamless
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        ctx.save();
+        ctx.translate(cx + ox, cy + oy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = isGold
+          ? 'rgba(226, 194, 108, 0.36)'
+          : 'rgba(54, 214, 168, 0.42)';
+        ctx.lineWidth = isGold ? 2.5 : 3.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = isGold
+          ? 'rgba(255, 232, 152, 0.16)'
+          : 'rgba(130, 255, 224, 0.18)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  // Subtle diagonal ripple highlights
+  for (let i = 0; i < 26; i++) {
+    const y = (i / 26) * size;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(220, 188, 104, 0.14)' : 'rgba(68, 224, 180, 0.15)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= size; x += 16) {
+      const wy = y + Math.sin((x / size) * Math.PI * 4 + i) * 10;
+      if (x === 0) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+  }
+
+  return toTexture(canvas, 3, 3, true);
+}
+
+function createSignoMedallionTexture(): THREE.CanvasTexture {
+  const size = 1024;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const cx = size / 2;
+  const cy = size / 2;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Outer carved dark marble & cream Lioz stone disc
+  ctx.fillStyle = '#1B2028';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 496, 0, Math.PI * 2);
+  ctx.fill();
+
+  const innerStone = ctx.createRadialGradient(cx, cy, 60, cx, cy, 460);
+  innerStone.addColorStop(0, '#2B303A');
+  innerStone.addColorStop(0.65, '#1D222B');
+  innerStone.addColorStop(1, '#12161E');
+  ctx.fillStyle = innerStone;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 464, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer brass inlay rings
+  const ringRadii = [484, 454, 396, 376, 176];
+  ringRadii.forEach((r, idx) => {
+    ctx.strokeStyle = idx % 2 === 0 ? '#D8AE52' : '#9E7830';
+    ctx.lineWidth = idx === 0 ? 12 : idx === 2 ? 9 : 5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Radial solstice compass ticks around rim
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI * 2) / 36;
+    ctx.strokeStyle = i % 3 === 0 ? '#E5C068' : 'rgba(196, 154, 69, 0.5)';
+    ctx.lineWidth = i % 3 === 0 ? 5 : 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 398, cy + Math.sin(a) * 398);
+    ctx.lineTo(cx + Math.cos(a) * 452, cy + Math.sin(a) * 452);
+    ctx.stroke();
+  }
+
+  // Glowing golden Signo-Saimão 5-pointed star (Pentalfa)
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 206, 94, 0.78)';
+  ctx.shadowBlur = 22;
+  ctx.strokeStyle = '#F2CA66';
+  ctx.lineWidth = 18;
+  ctx.lineJoin = 'miter';
+  ctx.beginPath();
+  for (let i = 0; i <= 5; i++) {
+    const idx = (i * 2) % 5;
+    const a = -Math.PI / 2 + (idx * Math.PI * 2) / 5;
+    const px = cx + Math.cos(a) * 368;
+    const py = cy + Math.sin(a) * 368;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+
+  // Inner luminous crescent & solstice sun in center
+  ctx.fillStyle = '#F2CA66';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1D222B';
+  ctx.beginPath();
+  ctx.arc(cx + 16, cy - 10, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Three Ward conduit medallions (I, II, III)
+  const wardAngles = [(-Math.PI * 5) / 6, -Math.PI / 6, Math.PI / 2];
+  const wardLabels = ['I', 'II', 'III'];
+  wardAngles.forEach((a, idx) => {
+    const wx = cx + Math.cos(a) * 424;
+    const wy = cy + Math.sin(a) * 424;
+    ctx.fillStyle = '#182232';
+    ctx.beginPath();
+    ctx.arc(wx, wy, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#F2CA66';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#F8DE94';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(wardLabels[idx], wx, wy + 2);
+  });
+
+  // Subtle fractured solstice crack lines across stone
+  ctx.strokeStyle = 'rgba(132, 188, 255, 0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 280, cy - 120);
+  ctx.lineTo(cx - 80, cy - 18);
+  ctx.lineTo(cx + 110, cy + 44);
+  ctx.lineTo(cx + 260, cy + 165);
+  ctx.stroke();
+
+  const tex = toTexture(canvas, 1, 1, true);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function createModinhaSheetTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(512, 640);
+  const rng = mulberry32(188423);
+
+  // Aged ivory music parchment
+  ctx.fillStyle = '#EFE4CA';
+  ctx.fillRect(0, 0, 512, 640);
+
+  for (let i = 0; i < 240; i++) {
+    ctx.fillStyle = 'rgba(148, 120, 74, 0.08)';
+    ctx.beginPath();
+    ctx.arc(rng() * 512, rng() * 640, 10 + rng() * 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ornate Romantic border
+  ctx.strokeStyle = '#6A4726';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(20, 20, 472, 600);
+  ctx.strokeStyle = '#C49A45';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(30, 30, 452, 580);
+
+  // Header typography
+  ctx.fillStyle = '#2B1B12';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 28px Georgia, serif';
+  ctx.fillText('MODINHA DE SINTRA', 256, 82);
+  ctx.font = 'italic 18px Georgia, serif';
+  ctx.fillStyle = '#5A3A22';
+  ctx.fillText('Para Piano Erard · Salão de Baile (1884)', 256, 114);
+
+  // Five-line musical staff
+  const staffTop = 210;
+  const lineGap = 24;
+  ctx.strokeStyle = '#3A281C';
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 5; i++) {
+    const y = staffTop + i * lineGap;
+    ctx.beginPath();
+    ctx.moveTo(48, y);
+    ctx.lineTo(464, y);
+    ctx.stroke();
+  }
+
+  // Stylised treble clef G-scroll at left
+  ctx.save();
+  ctx.strokeStyle = '#23160E';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(74, staffTop + 114);
+  ctx.bezierCurveTo(60, staffTop + 60, 104, staffTop + 34, 80, staffTop - 16);
+  ctx.bezierCurveTo(64, staffTop + 14, 92, staffTop + 82, 70, staffTop + 88);
+  ctx.stroke();
+  ctx.restore();
+
+  // Exact 5-note sequence matching translations & PuzzleController:
+  // Dó (I) -> Mi (III) -> Sol (V) -> Fá (IV) -> Lá (VI)
+  const notes: Array<{
+    x: number;
+    y: number;
+    order: string;
+    name: string;
+    roman: string;
+    ledger?: boolean;
+  }> = [
+    { x: 138, y: staffTop + lineGap * 5, order: '1', name: 'Dó', roman: 'I', ledger: true },
+    { x: 208, y: staffTop + lineGap * 4, order: '2', name: 'Mi', roman: 'III' },
+    { x: 278, y: staffTop + lineGap * 3, order: '3', name: 'Sol', roman: 'V' },
+    { x: 348, y: staffTop + lineGap * 3.5, order: '4', name: 'Fá', roman: 'IV' },
+    { x: 418, y: staffTop + lineGap * 2.5, order: '5', name: 'Lá', roman: 'VI' },
+  ];
+
+  // Connecting melodic slur arc
+  ctx.strokeStyle = 'rgba(138, 30, 38, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  notes.forEach((n, i) => {
+    if (i === 0) ctx.moveTo(n.x, n.y);
+    else ctx.lineTo(n.x, n.y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  for (const n of notes) {
+    if (n.ledger) {
+      ctx.strokeStyle = '#3A281C';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(n.x - 20, n.y);
+      ctx.lineTo(n.x + 20, n.y);
+      ctx.stroke();
+    }
+
+    // Note head (rich crimson ink highlight)
+    ctx.fillStyle = '#7A1922';
+    ctx.beginPath();
+    ctx.ellipse(n.x, n.y, 13, 10, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Note stem
+    ctx.strokeStyle = '#2B1A12';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(n.x + 11, n.y);
+    ctx.lineTo(n.x + 11, n.y - 68);
+    ctx.stroke();
+
+    // Order badge above staff
+    ctx.fillStyle = '#1E3C66';
+    ctx.beginPath();
+    ctx.arc(n.x, staffTop - 36, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F8F0DC';
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(n.order, n.x, staffTop - 35);
+
+    // Clear note name & Roman numeral below staff
+    ctx.fillStyle = '#2B1B12';
+    ctx.font = 'bold 22px Georgia, serif';
+    ctx.fillText(n.name, n.x, staffTop + 170);
+    ctx.fillStyle = '#8C2029';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText(n.roman, n.x, staffTop + 198);
+  }
+
+  // Summary clue box at bottom
+  ctx.fillStyle = 'rgba(122, 25, 34, 0.08)';
+  ctx.fillRect(54, 464, 404, 114);
+  ctx.strokeStyle = '#9C7332';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(54, 464, 404, 114);
+
+  ctx.fillStyle = '#2B1B12';
+  ctx.font = 'bold 22px Georgia, serif';
+  ctx.fillText('Dó · Mi · Sol · Fá · Lá', 256, 502);
+  ctx.fillStyle = '#7A1922';
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.fillText('I  →  III  →  V  →  IV  →  VI', 256, 540);
+  ctx.fillStyle = '#523B26';
+  ctx.font = 'italic 15px Georgia, serif';
+  ctx.fillText('"Abre a caixa de ressonância do Piano Erard"', 256, 566);
+
+  const tex = toTexture(canvas, 1, 1, true);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function createMirrorMercuryTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const rng = mulberry32(188424);
+  const [canvas, ctx] = makeCanvas(size, size);
+
+  // Silvered antique mercury glass gradient
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#5E7278');
+  grad.addColorStop(0.28, '#B8CCD0');
+  grad.addColorStop(0.52, '#DFF2F0');
+  grad.addColorStop(0.76, '#7DA29E');
+  grad.addColorStop(1, '#3B4F54');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Rippling liquid-mercury & Moura emerald concentric waves
+  const cx = size * 0.5;
+  const cy = size * 0.48;
+  for (let i = 1; i <= 9; i++) {
+    const r = i * 32;
+    ctx.strokeStyle =
+      i % 2 === 0
+        ? 'rgba(72, 214, 174, 0.24)'
+        : 'rgba(235, 248, 255, 0.34)';
+    ctx.lineWidth = i % 2 === 0 ? 5 : 3;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 0.85, r * 1.15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Subtle vertical liquid distortion streaks
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(22, 46, 48, 0.1)';
+    ctx.fillRect(rng() * size, 0, 3 + rng() * 10, size);
+  }
+
+  // Aged silver foxing vignette around edges
+  const vig = ctx.createRadialGradient(cx, cy, 130, cx, cy, 330);
+  vig.addColorStop(0, 'rgba(255,255,255,0)');
+  vig.addColorStop(0.78, 'rgba(30, 36, 38, 0.22)');
+  vig.addColorStop(1, 'rgba(18, 20, 22, 0.72)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, size, size);
+
+  return toTexture(canvas, 1, 1, true);
+}
+
+function createRelogioDialTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const cx = size / 2;
+  const cy = size * 0.56;
+
+  // Tarnished brass square spandrel plate
+  ctx.fillStyle = '#B08738';
+  ctx.fillRect(0, 0, size, size);
+
+  // Painted indigo solstice moon-phase arch at top
+  ctx.fillStyle = '#132444';
+  ctx.beginPath();
+  ctx.arc(cx, 132, 108, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = '#E6C26B';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  // Golden full solstice moon & stars
+  ctx.fillStyle = '#F6D986';
+  ctx.beginPath();
+  ctx.arc(cx, 96, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#E8EEF8';
+  for (const [sx, sy] of [
+    [cx - 62, 86],
+    [cx + 62, 86],
+    [cx - 42, 62],
+    [cx + 44, 60],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Cream porcelain chapter ring
+  ctx.fillStyle = '#F3EBDA';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 178, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#2B2016';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.fillStyle = '#1C1612';
+  ctx.font = 'bold 28px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 12;
+    ctx.fillText(romans[i], cx + Math.cos(a) * 140, cy + Math.sin(a) * 140);
+  }
+
+  ctx.fillStyle = '#7A1A22';
+  ctx.font = 'italic bold 16px Georgia, serif';
+  ctx.fillText('SÃO JOÃO · 00:00', cx, cy + 62);
+
+  const tex = toTexture(canvas, 1, 1, true);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
 export function createPalaceTextures(): PalaceTextures {
   return {
     azulejoDado: createAzulejoDadoTextures(),
@@ -1222,5 +1836,12 @@ export function createPalaceTextures(): PalaceTextures {
     bookSpines: createBookSpinesTexture(),
     globeMap: createGlobeMapTexture(),
     dustParticle: createDustParticleTexture(),
+    marbleCheckered: createMarbleCheckeredTextures(),
+    vaultStone: createVaultStoneTextures(),
+    cisternaWater: createCisternaWaterTexture(),
+    signoMedallion: createSignoMedallionTexture(),
+    modinhaSheet: createModinhaSheetTexture(),
+    mirrorMercury: createMirrorMercuryTexture(),
+    relogioDial: createRelogioDialTexture(),
   };
 }
