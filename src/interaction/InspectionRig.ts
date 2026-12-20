@@ -123,19 +123,29 @@ export class InspectionRig {
     this.itemPivot.add(group);
 
     // Reset framing orientation per item
-    if (itemId === ITEM_IDS.LETTER_VASCONCELOS) {
-      this.targetRotX = 0.25;
-      this.targetRotY = -0.22;
+    if (
+      itemId === ITEM_IDS.LETTER_VASCONCELOS ||
+      itemId === ITEM_IDS.CONFISSAO_BALTAZAR ||
+      itemId === ITEM_IDS.DIARIO_AFONSO
+    ) {
+      this.targetRotX = 0.24;
+      this.targetRotY = -0.18;
     } else if (itemId === ITEM_IDS.PARTITURA_MODINHA) {
       this.targetRotX = 0.16;
       this.targetRotY = 0.0;
     } else if (itemId === ITEM_IDS.DAGUERREOTIPO) {
       this.targetRotX = 0.14;
       this.targetRotY = -0.1;
+    } else if (itemId === ITEM_IDS.CASACA_VELUDO) {
+      this.targetRotX = 0.12;
+      this.targetRotY = 0.0;
     } else if (
       itemId === ITEM_IDS.SINO_SAO_JORGE ||
+      itemId === ITEM_IDS.LANCETA_PRATA ||
       itemId === ITEM_IDS.WARD_I ||
       itemId === ITEM_IDS.WARD_II ||
+      itemId === ITEM_IDS.WARD_IV ||
+      itemId === ITEM_IDS.WARD_V ||
       itemId === ITEM_IDS.ALECRIM
     ) {
       this.targetRotX = 0.18;
@@ -154,13 +164,20 @@ export class InspectionRig {
     // Register hotspots & locate watch lid if present
     this.collectHotspots(group);
 
-    // Automatically log Modinha score in Codex when inspecting sheet music
-    if (itemId === ITEM_IDS.PARTITURA_MODINHA) {
-      const store = gameStore.getState();
-      if (!store.codexUnlocked.includes('modinha_clue')) {
-        store.unlockCodex('modinha_clue');
-        eventBus.emit('audio:clue_discovered');
-      }
+    // Automatically log readable documents in Codex when inspecting
+    const store = gameStore.getState();
+    if (itemId === ITEM_IDS.PARTITURA_MODINHA && !store.codexUnlocked.includes('modinha_clue')) {
+      store.unlockCodex('modinha_clue');
+      eventBus.emit('audio:clue_discovered');
+    } else if (
+      itemId === ITEM_IDS.CONFISSAO_BALTAZAR &&
+      !store.codexUnlocked.includes('confissao_baltazar')
+    ) {
+      store.unlockCodex('confissao_baltazar');
+      eventBus.emit('audio:clue_discovered');
+    } else if (itemId === ITEM_IDS.DIARIO_AFONSO && !store.codexUnlocked.includes('diario_afonso')) {
+      store.unlockCodex('diario_afonso');
+      eventBus.emit('audio:clue_discovered');
     }
 
     // If pocket watch was already opened previously, keep lid swung open on Y hinge
@@ -302,6 +319,9 @@ export class InspectionRig {
     }
     if (hotspotId === 'sino_clapper' || hotspotId === 'sino_engraving') {
       return puzzles.cocaBanished;
+    }
+    if (hotspotId === 'invert_casaca') {
+      return puzzles.casacaInverted;
     }
     return false;
   }
@@ -478,12 +498,39 @@ export class InspectionRig {
       return;
     }
 
-    if (hotspotId === 'ward_i_filigree' || hotspotId === 'ward_ii_crest' || hotspotId === 'ward_iii_crest') {
+    if (hotspotId === 'invert_casaca') {
+      if (!store.puzzles.casacaInverted) {
+        store.updatePuzzles({ casacaInverted: true });
+        store.removeItem(ITEM_IDS.CASACA_VELUDO);
+        store.addItem(ITEM_IDS.CASACA_INVERTIDA);
+        store.unlockCodex('bestiary_lobisomem');
+        this.targetRotY += Math.PI;
+        eventBus.emit('audio:drapes', { closed: true });
+        eventBus.emit('audio:clue_discovered');
+        store.pushToast('toast.casaca_inverted', 'clue', 7000);
+      }
+      return;
+    }
+
+    if (hotspotId === 'lancet_blade') {
+      store.unlockCodex('bestiary_lobisomem');
+      eventBus.emit('audio:clue_discovered');
+      store.pushToast('toast.lancet_far', 'clue', 5400);
+      return;
+    }
+
+    if (
+      hotspotId === 'ward_i_filigree' ||
+      hotspotId === 'ward_ii_crest' ||
+      hotspotId === 'ward_iii_crest' ||
+      hotspotId === 'ward_iv_signet' ||
+      hotspotId === 'ward_v_cross'
+    ) {
       eventBus.emit('audio:clue_discovered');
       store.pushToast(
         {
-          pt: 'Uma das Três Marcas do Desencanto — encaixe-a no respetivo pedestal do Signo-Saimão no Saguão Principal.',
-          en: 'One of the Three Wards of Unbinding — socket it into its matching Signo-Saimão pedestal in the Grand Saguão.',
+          pt: 'Uma das Cinco Marcas do Desencanto — encaixe-a no respetivo pedestal do Signo-Saimão no Saguão Principal.',
+          en: 'One of the Five Wards of Unbinding — socket it into its matching Signo-Saimão pedestal in the Grand Saguão.',
         },
         'ward',
         5600

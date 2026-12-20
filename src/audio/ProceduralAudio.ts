@@ -33,6 +33,10 @@ export class ProceduralAudio {
   private lastCocaSpringTime = 0;
   private lastCocaJawTime = 0;
   private lastMouraChantTime = 0;
+  private lastWolfHowlTime = 0;
+  private lastChainDragTime = 0;
+  private lastSanctuaryBellTime = 0;
+  private lastLiturgicalChantTime = 0;
 
   private unsubscribers: Array<() => void> = [];
 
@@ -493,7 +497,16 @@ export class ProceduralAudio {
       eventBus.on('audio:moura_chant', (p) => this.playMouraChant(p.intensity)),
       eventBus.on('audio:water_drain', () => this.playWaterDrain()),
       eventBus.on('audio:ward_socketed', (p) => this.playWardSocketed(p.count)),
-      eventBus.on('audio:portao_unbar', () => this.playPortaoUnbar())
+      eventBus.on('audio:portao_unbar', () => this.playPortaoUnbar()),
+
+      // Milestone 3 audio events
+      eventBus.on('audio:wolf_howl', (p) => this.playWolfHowl(p.intensity)),
+      eventBus.on('audio:chain_drag', (p) => this.playChainDrag(p.intensity)),
+      eventBus.on('audio:sanctuary_bell', (p) => this.playSanctuaryBell(p.intensity)),
+      eventBus.on('audio:liturgical_chant', (p) => this.playLiturgicalChant(p.intensity)),
+      eventBus.on('audio:chapel_bell', (p) => this.playChapelBell(p.toll)),
+      eventBus.on('audio:hearth_burn', () => this.playHearthBurn()),
+      eventBus.on('audio:armillary_beam', () => this.playArmillaryBeam())
     );
   }
 
@@ -1736,7 +1749,7 @@ export class ProceduralAudio {
     if (!this.isReady() || !this.ctx || !this.sfxGain) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const stage = Math.max(1, Math.min(3, count));
+    const stage = Math.max(1, Math.min(5, count));
 
     // Heavy lioz stone pedestal socket thud
     const thud = ctx.createOscillator();
@@ -1751,27 +1764,30 @@ export class ProceduralAudio {
     thud.start(now);
     thud.stop(now + 0.22);
 
-    // Ascending Signo-Saimão harmonic golden chord (grows with 1 -> 2 -> 3 Wards!)
+    // Ascending Signo-Saimão harmonic golden chord (grows across all 5 Wards: 1 -> 5!)
     const chords: Record<number, number[]> = {
       1: [293.66, 440.0, 587.33],
-      2: [293.66, 369.99, 440.0, 587.33, 739.99],
-      3: [146.83, 293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66],
+      2: [293.66, 369.99, 440.0, 587.33],
+      3: [293.66, 369.99, 440.0, 587.33, 739.99],
+      4: [220.0, 293.66, 369.99, 440.0, 587.33, 739.99, 880.0],
+      5: [146.83, 293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66],
     };
 
     const chord = chords[stage];
+    const isFinal = stage === 5;
     chord.forEach((freq, i) => {
-      const t = now + 0.08 + i * 0.075;
+      const t = now + 0.08 + i * 0.072;
       const osc = ctx.createOscillator();
       osc.type = i % 2 === 0 ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(freq, t);
 
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(stage === 3 ? 0.11 : 0.13, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (stage === 3 ? 3.2 : 1.9));
+      g.gain.linearRampToValueAtTime(isFinal ? 0.11 : 0.125, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (isFinal ? 3.4 : 2.0));
 
       const pan = ctx.createStereoPanner();
-      pan.pan.value = ((i / Math.max(1, chord.length - 1)) - 0.5) * 0.7;
+      pan.pan.value = ((i / Math.max(1, chord.length - 1)) - 0.5) * 0.72;
 
       osc.connect(g);
       g.connect(pan);
@@ -1779,7 +1795,7 @@ export class ProceduralAudio {
       if (this.reverbInput) pan.connect(this.reverbInput);
 
       osc.start(t);
-      osc.stop(t + (stage === 3 ? 3.3 : 2.0));
+      osc.stop(t + (isFinal ? 3.5 : 2.1));
     });
   }
 
@@ -1832,5 +1848,390 @@ export class ProceduralAudio {
       const t = now + 0.5 + i * 0.1;
       this.pluckGuitarraNote(freq, t, 0.16, (i - 2.5) * 0.18);
     });
+  }
+
+  // ==========================================================================
+  // Milestone 3 Procedural Synthesizers
+  // (O Lobisomem, A Procissão das Almas, Capela Bell, Hearth Burn & Master Armillary)
+  // ==========================================================================
+
+  private playWolfHowl(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastWolfHowlTime < 2.4) return;
+    this.lastWolfHowlTime = now;
+
+    const clamped = Math.max(0.22, Math.min(1, intensity));
+    const dur = 2.6;
+
+    // Haunting wolf howl rising into a piercing cry then bending down into a mournful sob
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(530, now + 0.52);
+    osc.frequency.linearRampToValueAtTime(495, now + 1.35);
+    osc.frequency.exponentialRampToValueAtTime(205, now + 2.35);
+
+    // Subtle secondary octave breath voice for tragic human-wolf overtone
+    const sub = ctx.createOscillator();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(120, now);
+    sub.frequency.exponentialRampToValueAtTime(265, now + 0.52);
+    sub.frequency.linearRampToValueAtTime(248, now + 1.35);
+    sub.frequency.exponentialRampToValueAtTime(102, now + 2.35);
+
+    // Trembling sob vibrato intensifying on the descent
+    const vib = ctx.createOscillator();
+    vib.type = 'sine';
+    vib.frequency.setValueAtTime(4.6, now);
+    vib.frequency.linearRampToValueAtTime(6.8, now + 1.8);
+    const vibGain = ctx.createGain();
+    vibGain.gain.setValueAtTime(5, now);
+    vibGain.gain.linearRampToValueAtTime(16, now + 1.6);
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    // Vocal throat formant filter sweeping from "oo" to sorrowful "ah"
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(620, now);
+    formant.frequency.exponentialRampToValueAtTime(1180, now + 0.65);
+    formant.frequency.exponentialRampToValueAtTime(520, now + 2.4);
+    formant.Q.value = 3.8;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.22 * clamped, now + 0.42);
+    g.gain.linearRampToValueAtTime(0.16 * clamped, now + 1.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.35;
+
+    osc.connect(formant);
+    sub.connect(subGain);
+    subGain.connect(formant);
+    formant.connect(g);
+    g.connect(this.sfxGain);
+    if (this.reverbInput) g.connect(this.reverbInput);
+
+    osc.start(now);
+    sub.start(now);
+    vib.start(now);
+    osc.stop(now + dur + 0.06);
+    sub.stop(now + dur + 0.06);
+    vib.stop(now + dur + 0.06);
+
+    // Breathy night-air rush accompanying the howl
+    this.createNoiseBurst(
+      this.pinkNoiseBuffer,
+      'bandpass',
+      980,
+      460,
+      3.5,
+      1.6,
+      0.08 * clamped,
+      now + 0.2,
+      true
+    );
+  }
+
+  private playChainDrag(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastChainDragTime < 0.45) return;
+    this.lastChainDragTime = now;
+
+    const clamped = Math.max(0.2, Math.min(1, intensity));
+
+    // Metallic forged-iron wrist-manacle links clinking & scraping over Sintra stone
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * 0.07 + Math.random() * 0.025;
+      const freq = 1750 + Math.random() * 2100;
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = freq * 1.15;
+      bp.Q.value = 8.0;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.14 * clamped, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (Math.random() - 0.5) * 0.5;
+
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(pan);
+      pan.connect(this.sfxGain);
+      if (this.reverbInput) pan.connect(this.reverbInput);
+
+      osc.start(t);
+      osc.stop(t + 0.085);
+    }
+
+    // Iron-on-stone scrape + brief spark crackle
+    this.createNoiseBurst(
+      this.whiteNoiseBuffer,
+      'bandpass',
+      2900,
+      1800,
+      4.5,
+      0.24,
+      0.16 * clamped,
+      now,
+      true,
+      (Math.random() - 0.5) * 0.35
+    );
+  }
+
+  private playSanctuaryBell(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastSanctuaryBellTime < 1.1) return;
+    this.lastSanctuaryBellTime = now;
+
+    const clamped = Math.max(0.2, Math.min(1, intensity));
+
+    // Delicate, eerie processional handbell ("tlim... tlim...")
+    [0, 0.36].forEach((offset, idx) => {
+      const t = now + offset;
+      const base = idx === 0 ? 2093.0 : 2045.0; // Slight haunted detune on second tlim
+      [1.0, 2.38, 3.91].forEach((ratio, pIdx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * ratio, t);
+
+        const g = ctx.createGain();
+        const amp = (pIdx === 0 ? 0.14 : pIdx === 1 ? 0.065 : 0.03) * clamped;
+        const dur = pIdx === 0 ? 1.1 : 0.55;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = idx === 0 ? -0.18 : 0.18;
+
+        osc.connect(g);
+        g.connect(pan);
+        pan.connect(this.sfxGain!);
+        if (this.reverbInput) pan.connect(this.reverbInput);
+
+        osc.start(t);
+        osc.stop(t + dur + 0.04);
+      });
+    });
+  }
+
+  private playLiturgicalChant(intensity: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (now - this.lastLiturgicalChantTime < 2.8) return;
+    this.lastLiturgicalChantTime = now;
+
+    const clamped = Math.max(0.2, Math.min(1, intensity));
+
+    // Ghostly reverberant minor Gregorian / Miserere choir pad (D minor / Phrygian)
+    const chord = [146.83, 220.0, 293.66, 349.23, 311.13];
+    const dur = 2.6;
+
+    chord.forEach((freq, i) => {
+      const t = now + (i >= 3 ? 0.25 : 0);
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.value = 460;
+      f1.Q.value = 4.2;
+
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.value = 980;
+      f2.Q.value = 5.0;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.06 * clamped, t + 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = ((i / (chord.length - 1)) - 0.5) * 0.65;
+
+      osc.connect(f1);
+      osc.connect(f2);
+      f1.connect(g);
+      f2.connect(g);
+      g.connect(pan);
+      pan.connect(this.sfxGain!);
+      if (this.reverbInput) pan.connect(this.reverbInput);
+
+      osc.start(t);
+      osc.stop(t + dur + 0.08);
+    });
+  }
+
+  private playChapelBell(toll: number): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Heavy iron clapper strike
+    this.createNoiseBurst(
+      this.whiteNoiseBuffer,
+      'bandpass',
+      2200,
+      900,
+      2.6,
+      0.06,
+      0.34,
+      now,
+      true
+    );
+
+    // Deep resonant bronze church bell (A2 hum 110 Hz / A3 prime 220 Hz)
+    const prime = toll >= 3 ? 246.94 : 220.0; // Slightly brighter consecrated 3rd toll
+    const partials: Array<{ ratio: number; amp: number; decay: number }> = [
+      { ratio: 0.5, amp: 0.24, decay: 4.2 }, // Deep hum
+      { ratio: 1.0, amp: 0.28, decay: 3.6 }, // Prime
+      { ratio: 1.189, amp: 0.16, decay: 2.9 }, // Minor third tierce
+      { ratio: 1.498, amp: 0.13, decay: 2.4 }, // Fifth
+      { ratio: 2.0, amp: 0.2, decay: 2.1 }, // Nominal
+      { ratio: 2.756, amp: 0.09, decay: 1.4 }, // Bronze overtone
+    ];
+
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(prime * p.ratio, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(p.amp, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      if (this.reverbInput) g.connect(this.reverbInput);
+      osc.start(now);
+      osc.stop(now + p.decay + 0.06);
+    }
+
+    if (toll >= 3) {
+      // Consecrated 3rd toll: Absolution golden peace chord
+      const peace = [293.66, 369.99, 440.0, 587.33, 739.99];
+      peace.forEach((freq, i) => {
+        this.pluckGuitarraNote(freq, now + 0.45 + i * 0.11, 0.18, (i - 2) * 0.2);
+      });
+    }
+  }
+
+  private playHearthBurn(): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Dramatic warm hearth flame flare whoosh
+    this.createNoiseBurst(
+      this.pinkNoiseBuffer,
+      'bandpass',
+      280,
+      1250,
+      1.2,
+      1.1,
+      0.52,
+      now,
+      true
+    );
+
+    // Crisp snapping hearth embers & herb crackles
+    for (let i = 0; i < 12; i++) {
+      const t = now + 0.05 + i * 0.075 + Math.random() * 0.04;
+      this.createNoiseBurst(
+        this.whiteNoiseBuffer,
+        'highpass',
+        3200 + Math.random() * 2600,
+        3000,
+        1.4,
+        0.024,
+        0.18,
+        t,
+        false,
+        (Math.random() - 0.5) * 0.6
+      );
+    }
+
+    // Ethereal purification shimmer over the fire
+    [440.0, 587.33, 880.0].forEach((freq, i) => {
+      const t = now + 0.18 + i * 0.1;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
+      osc.connect(g);
+      g.connect(this.sfxGain!);
+      if (this.reverbInput) g.connect(this.reverbInput);
+      osc.start(t);
+      osc.stop(t + 1.5);
+    });
+  }
+
+  private playArmillaryBeam(): void {
+    if (!this.isReady() || !this.ctx || !this.sfxGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Heavy brass planetary gear detent click
+    this.playArmillaryClick(2, true);
+
+    // Golden celestial solstice harmonic beam sweep (Dmaj9 shimmer)
+    const beamNotes = [146.83, 293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66];
+    beamNotes.forEach((freq, i) => {
+      const t = now + 0.08 + i * 0.07;
+      const osc = ctx.createOscillator();
+      osc.type = i < 2 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq * 0.996, t);
+      osc.frequency.linearRampToValueAtTime(freq, t + 0.4);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = ((i / (beamNotes.length - 1)) - 0.5) * 0.8;
+
+      osc.connect(g);
+      g.connect(pan);
+      pan.connect(this.sfxGain!);
+      if (this.reverbInput) pan.connect(this.reverbInput);
+
+      osc.start(t);
+      osc.stop(t + 3.5);
+    });
+
+    // Radiant wind-glass energy beam resonance
+    this.createNoiseBurst(
+      this.pinkNoiseBuffer,
+      'bandpass',
+      750,
+      2400,
+      3.0,
+      1.9,
+      0.16,
+      now + 0.1,
+      true
+    );
   }
 }

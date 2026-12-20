@@ -108,6 +108,20 @@ export class CocaEntity {
     this.pushHudState(null, 0, 0, false);
   }
 
+  syncFromState(): void {
+    const state = gameStore.getState();
+    if (state.puzzles.cocaBanished || state.coca.banished) {
+      this.fsmState = 'BANISHED_GRATE';
+      this.stunRemaining = 0;
+      this.root.visible = false;
+      this.leftEarringGroup.visible = false;
+      this.eyeLight.intensity = 0;
+      this.pushHudState(null, 0, 0, true);
+    } else {
+      this.reset();
+    }
+  }
+
   update(dt: number, playerPos: THREE.Vector3, playerForward: THREE.Vector3): void {
     const state = gameStore.getState();
     if (state.screen !== 'playing') return;

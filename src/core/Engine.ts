@@ -9,6 +9,7 @@ import {
 import { gameStore } from '../state/gameStore';
 import { eventBus } from './EventBus';
 import { InputManager } from './InputManager';
+import { SaveSystem } from './SaveSystem';
 import { createPalaceTextures, type PalaceTextures } from '../world/ProceduralTextures';
 import { buildPalace } from '../world/PalaceBuilder';
 import { LightingManager } from '../world/LightingManager';
@@ -19,6 +20,8 @@ import { PuzzleController } from '../puzzles/PuzzleController';
 import { FradinhoEntity } from '../entities/FradinhoEntity';
 import { CocaEntity } from '../entities/CocaEntity';
 import { MouraEntity } from '../entities/MouraEntity';
+import { LobisomemEntity } from '../entities/LobisomemEntity';
+import { ProcissaoEntity } from '../entities/ProcissaoEntity';
 import { ProceduralAudio } from '../audio/ProceduralAudio';
 import { UIManager } from '../ui/UIManager';
 
@@ -29,6 +32,7 @@ export class Engine {
 
   private textures: PalaceTextures;
   private palace: PalaceRefs;
+  private saveSystem: SaveSystem;
   private input: InputManager;
   private lighting: LightingManager;
   private player: PlayerController;
@@ -38,6 +42,8 @@ export class Engine {
   private fradinho: FradinhoEntity;
   private coca: CocaEntity;
   private moura: MouraEntity;
+  private lobisomem: LobisomemEntity;
+  private procissao: ProcissaoEntity;
   private audio: ProceduralAudio;
   private ui: UIManager;
 
@@ -68,19 +74,20 @@ export class Engine {
       62,
       window.innerWidth / Math.max(1, window.innerHeight),
       0.08,
-      75
+      85
     );
     this.camera.layers.enable(LAYER_DEFAULT);
     this.camera.layers.enable(LAYER_COLLIDER);
     this.camera.layers.enable(LAYER_INTERACTABLE);
     this.scene.add(this.camera);
 
-    // 3. Build Procedural Textures, 7-Space 19th-c Portuguese Palace & Lighting
+    // 3. Build Procedural Textures, Complete 11-Space 4-Tier Palace & Lighting
     this.textures = createPalaceTextures();
     this.palace = buildPalace(this.scene, this.textures);
     this.lighting = new LightingManager(this.scene, this.camera, this.palace);
 
-    // 4. Input & First-Person Player Controller (with smooth floorZones & room detection)
+    // 4. Local Auto-Save, Input & First-Person Player Controller (with smooth floorZones & room detection)
+    this.saveSystem = new SaveSystem();
     this.input = new InputManager(canvas);
     this.player = new PlayerController(
       this.camera,
@@ -93,7 +100,7 @@ export class Engine {
     );
     this.player.attachLanternViewmodel(this.palace.lanternViewmodel);
 
-    // 5. Interaction, 3D Inspection, Puzzle Spine & 3 Active Folklore Antagonists
+    // 5. Interaction, 3D Inspection, Puzzle Spine & All 5 Portuguese Folklore Antagonists
     this.interaction = new InteractionSystem(
       this.camera,
       this.scene,
@@ -105,13 +112,27 @@ export class Engine {
     this.fradinho = new FradinhoEntity(this.scene, this.palace);
     this.coca = new CocaEntity(this.scene, this.palace);
     this.moura = new MouraEntity(this.scene, this.palace);
+    this.lobisomem = new LobisomemEntity(this.scene, this.palace);
+    this.procissao = new ProcissaoEntity(this.scene, this.palace);
 
-    // 6. Procedural Web Audio & Bilingual Dark-Romanticism UI (with Esc -> Pause -> Home)
+    // 6. Hydrate any existing non-won localStorage run & sync world geometry/entities cleanly
+    const hydrated = this.saveSystem.hydrateStoreOnBoot();
+    if (hydrated) {
+      this.player.teleportTo(
+        new THREE.Vector3(hydrated.player.x, hydrated.player.y, hydrated.player.z),
+        hydrated.player.yaw
+      );
+      this.syncAllWorldFromState();
+    }
+
+    // 7. Procedural Web Audio & Bilingual Dark-Romanticism UI (with Esc -> Pause -> Home + Auto-Save)
     this.audio = new ProceduralAudio();
     this.ui = new UIManager(uiRoot, {
       onPlay: () => {
         this.audio.start();
+        this.saveSystem.clearSave();
         gameStore.getState().startNewGame();
+        this.saveSystem.scheduleAutoSave(this.player.position, this.player.yaw, true, false);
         this.input.requestPointerLock();
       },
       onResume: () => {
@@ -123,11 +144,14 @@ export class Engine {
         this.inspectionRig.close();
         this.input.exitPointerLock(true);
         this.input.clearKeys();
+        this.saveSystem.saveGame(this.player.position, this.player.yaw, false);
         gameStore.getState().returnToTitle();
       },
       onRestart: () => {
         this.audio.start();
+        this.saveSystem.clearSave();
         gameStore.getState().startNewGame();
+        this.saveSystem.scheduleAutoSave(this.player.position, this.player.yaw, true, false);
         this.input.requestPointerLock();
       },
       onQuickSlot: (slotIndex) => this.handleQuickSlotIndex(slotIndex),
@@ -139,7 +163,18 @@ export class Engine {
     });
 
     this.wireEvents();
+    this.wireAutoSave();
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('beforeunload', this.handleBeforeUnload);
+  }
+
+  private syncAllWorldFromState(): void {
+    this.puzzles.syncFromState();
+    this.fradinho.syncFromState();
+    this.coca.syncFromState();
+    this.moura.syncFromState();
+    this.lobisomem.syncFromState();
+    this.procissao.syncFromState();
   }
 
   private wireEvents(): void {
@@ -174,6 +209,8 @@ export class Engine {
         this.fradinho.reset();
         this.coca.reset();
         this.moura.reset();
+        this.lobisomem.reset();
+        this.procissao.reset();
         this.player.reset(this.palace.playerSpawn, this.palace.playerSpawnYaw);
         this.input.clearKeys();
       }),
@@ -181,9 +218,46 @@ export class Engine {
         this.inspectionRig.close();
         this.input.exitPointerLock(true);
         this.input.clearKeys();
+        this.saveSystem.saveGame(this.player.position, this.player.yaw, false);
       })
     );
   }
+
+  private wireAutoSave(): void {
+    const unsubStore = gameStore.subscribe((state, prev) => {
+      if (!state.hasStartedRun || state.screen === 'title' || state.screen === 'victory') {
+        return;
+      }
+
+      const majorProgressChanged =
+        state.currentRoom !== prev.currentRoom ||
+        state.inventory !== prev.inventory ||
+        state.puzzles !== prev.puzzles ||
+        state.codexUnlocked !== prev.codexUnlocked ||
+        state.fradinho.pacified !== prev.fradinho.pacified ||
+        state.coca.banished !== prev.coca.banished ||
+        state.moura.appeased !== prev.moura.appeased ||
+        state.lobisomem.resolved !== prev.lobisomem.resolved ||
+        state.procissao.absolved !== prev.procissao.absolved;
+
+      if (majorProgressChanged) {
+        this.saveSystem.scheduleAutoSave(this.player.position, this.player.yaw, false, true);
+        return;
+      }
+
+      if (state.language !== prev.language || state.settings !== prev.settings) {
+        this.saveSystem.scheduleAutoSave(this.player.position, this.player.yaw, false, false);
+      }
+    });
+    this.unsubscribers.push(unsubStore);
+  }
+
+  private handleBeforeUnload = (): void => {
+    const state = gameStore.getState();
+    if (state.hasStartedRun && state.screen !== 'victory') {
+      this.saveSystem.saveGame(this.player.position, this.player.yaw, false);
+    }
+  };
 
   private handleQuickSlotIndex(slotIndex: number): void {
     const state = gameStore.getState();
@@ -215,7 +289,7 @@ export class Engine {
     state.pruneToasts(nowMs);
     state.tickTimers(dt);
 
-    // Subtle atmospheric camera drift on the title/victory screens (only if no active run paused on title)
+    // Subtle atmospheric camera drift on fresh title / victory screens
     if (state.screen === 'title' && !state.hasStartedRun) {
       const sway = Math.sin(this.elapsedSeconds * 0.25) * 0.14;
       this.camera.position.set(
@@ -233,13 +307,15 @@ export class Engine {
       this.interaction.update(dt);
     }
 
-    // Tick animated world mechanisms and all 3 folklore antagonists during active play / inspection
+    // Tick animated world mechanisms and all 5 Portuguese folklore antagonists during active play / inspection
     if (state.screen === 'playing' || state.screen === 'inspecting') {
       this.puzzles.update(dt);
       this.player.getForwardDirection(this.forwardScratch);
       this.fradinho.update(dt, this.player.position, this.forwardScratch);
       this.coca.update(dt, this.player.position, this.forwardScratch);
       this.moura.update(dt, this.player.position, this.forwardScratch);
+      this.lobisomem.update(dt, this.player.position, this.forwardScratch);
+      this.procissao.update(dt, this.player.position, this.forwardScratch);
     }
 
     this.lighting.update(dt, this.elapsedSeconds);
@@ -268,8 +344,10 @@ export class Engine {
   dispose(): void {
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('beforeunload', this.handleBeforeUnload);
     for (const unsub of this.unsubscribers) unsub();
     this.unsubscribers = [];
+    this.saveSystem.dispose();
     this.input.dispose();
     this.inspectionRig.dispose();
     this.audio.dispose();

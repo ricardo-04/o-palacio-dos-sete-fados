@@ -14,9 +14,12 @@ import {
   type ItemId,
   type Language,
   type LanternLevel,
+  type LobisomemHUDState,
   type MouraHUDState,
+  type ProcissaoHUDState,
   type PuzzleState,
   type RoomId,
+  type SaveDataV3,
   type ThreatRadarState,
   type ToastMessage,
 } from '../types';
@@ -24,9 +27,10 @@ import { getBilingual } from '../i18n/translations';
 import { eventBus } from '../core/EventBus';
 
 // ============================================================================
-// Master Item Catalog (Milestone 1 + Milestone 2)
+// Master Item Catalog (Milestone 1 + 2 + 3)
 // ============================================================================
 export const ITEM_CATALOG: Record<ItemId, InventoryItem> = {
+  // Milestone 1
   [ITEM_IDS.SAL_GROSSO]: {
     id: ITEM_IDS.SAL_GROSSO,
     nameKey: 'item.sal_grosso.name',
@@ -134,7 +138,7 @@ export const ITEM_CATALOG: Record<ItemId, InventoryItem> = {
     wardIndex: 3,
   },
 
-  // Milestone 2 items
+  // Milestone 2
   [ITEM_IDS.SINO_SAO_JORGE]: {
     id: ITEM_IDS.SINO_SAO_JORGE,
     nameKey: 'item.sino_sao_jorge.name',
@@ -187,6 +191,84 @@ export const ITEM_CATALOG: Record<ItemId, InventoryItem> = {
     isWard: true,
     wardIndex: 2,
   },
+
+  // Milestone 3
+  [ITEM_IDS.CONFISSAO_BALTAZAR]: {
+    id: ITEM_IDS.CONFISSAO_BALTAZAR,
+    nameKey: 'item.confissao_baltazar.name',
+    descKey: 'item.confissao_baltazar.desc',
+    icon: '📄',
+    inspectable: true,
+    quickSlotEligible: false,
+  },
+  [ITEM_IDS.INCENSO_CAPELA]: {
+    id: ITEM_IDS.INCENSO_CAPELA,
+    nameKey: 'item.incenso_capela.name',
+    descKey: 'item.incenso_capela.desc',
+    icon: '🏺',
+    inspectable: false,
+    quickSlotEligible: false,
+  },
+  [ITEM_IDS.FEIXE_PURIFICACAO]: {
+    id: ITEM_IDS.FEIXE_PURIFICACAO,
+    nameKey: 'item.feixe_purificacao.name',
+    descKey: 'item.feixe_purificacao.desc',
+    icon: '🔥',
+    inspectable: false,
+    quickSlotEligible: true,
+  },
+  [ITEM_IDS.DIARIO_AFONSO]: {
+    id: ITEM_IDS.DIARIO_AFONSO,
+    nameKey: 'item.diario_afonso.name',
+    descKey: 'item.diario_afonso.desc',
+    icon: '📓',
+    inspectable: true,
+    quickSlotEligible: false,
+  },
+  [ITEM_IDS.LANCETA_PRATA]: {
+    id: ITEM_IDS.LANCETA_PRATA,
+    nameKey: 'item.lanceta_prata.name',
+    descKey: 'item.lanceta_prata.desc',
+    icon: '🗡️',
+    inspectable: true,
+    quickSlotEligible: true,
+  },
+  [ITEM_IDS.CASACA_VELUDO]: {
+    id: ITEM_IDS.CASACA_VELUDO,
+    nameKey: 'item.casaca_veludo.name',
+    descKey: 'item.casaca_veludo.desc',
+    icon: '🧥',
+    inspectable: true,
+    quickSlotEligible: false,
+  },
+  [ITEM_IDS.CASACA_INVERTIDA]: {
+    id: ITEM_IDS.CASACA_INVERTIDA,
+    nameKey: 'item.casaca_invertida.name',
+    descKey: 'item.casaca_invertida.desc',
+    icon: '🔥',
+    inspectable: false,
+    quickSlotEligible: true,
+  },
+  [ITEM_IDS.WARD_IV]: {
+    id: ITEM_IDS.WARD_IV,
+    nameKey: 'item.ward_iv.name',
+    descKey: 'item.ward_iv.desc',
+    icon: '💎',
+    inspectable: true,
+    quickSlotEligible: true,
+    isWard: true,
+    wardIndex: 4,
+  },
+  [ITEM_IDS.WARD_V]: {
+    id: ITEM_IDS.WARD_V,
+    nameKey: 'item.ward_v.name',
+    descKey: 'item.ward_v.desc',
+    icon: '✝️',
+    inspectable: true,
+    quickSlotEligible: true,
+    isWard: true,
+    wardIndex: 5,
+  },
 };
 
 export const CRAFTING_RECIPES: CraftingRecipe[] = [
@@ -194,6 +276,13 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     ingredients: [ITEM_IDS.PIRES_VISTA_ALEGRE, ITEM_IDS.PAO_VINHO],
     resultId: ITEM_IDS.MIGAS,
     toastKey: 'toast.migas_crafted',
+  },
+  {
+    ingredients: [ITEM_IDS.ALECRIM, ITEM_IDS.INCENSO_CAPELA],
+    resultId: ITEM_IDS.FEIXE_PURIFICACAO,
+    toastKey: 'toast.feixe_crafted',
+    // Preserve Rosemary bundle so player can never soft-lock Cisterna if they craft Feixe first!
+    keepIngredients: [ITEM_IDS.ALECRIM],
   },
 ];
 
@@ -236,6 +325,18 @@ export const CODEX_CATALOG: CodexEntry[] = [
     category: 'correspondence',
     titleKey: 'codex.relogio_ritual.title',
     bodyKey: 'codex.relogio_ritual.body',
+  },
+  {
+    id: 'confissao_baltazar',
+    category: 'correspondence',
+    titleKey: 'codex.confissao_baltazar.title',
+    bodyKey: 'codex.confissao_baltazar.body',
+  },
+  {
+    id: 'diario_afonso',
+    category: 'correspondence',
+    titleKey: 'codex.diario_afonso.title',
+    bodyKey: 'codex.diario_afonso.body',
   },
   {
     id: 'bestiary_fradinho',
@@ -284,7 +385,7 @@ export const CODEX_CATALOG: CodexEntry[] = [
 // Solvable in exactly 5 clean moves -> [0,1,2,3,4,5,6,7,-1]
 export const INITIAL_AZULEJO_BOARD = [1, -1, 2, 0, 3, 5, 6, 4, 7];
 
-function createInitialPuzzleState(): PuzzleState {
+export function createInitialPuzzleState(): PuzzleState {
   return {
     // Milestone 1
     contadorDrawersOpen: [false, false, false, false],
@@ -327,7 +428,25 @@ function createInitialPuzzleState(): PuzzleState {
     mouraAppeased: false,
     wardIISpawned: false,
     wardIICollected: false,
-    wardsSocketed: [false, false, false],
+
+    // Milestone 3
+    capelaDoorOpen: false,
+    capelaBrazierLit: false,
+    capelaBellTolls: 0,
+    procissaoAbsolved: false,
+    wardVSpawned: false,
+    wardVCollected: false,
+
+    aposentosDoorOpen: false,
+    aposentosDrapesClosed: false,
+    casacaInverted: false,
+    lobisomemResolved: false,
+    afonsoResolutionPath: null,
+    wardIVSpawned: false,
+    wardIVCollected: false,
+    masterArmillaryAligned: false,
+
+    wardsSocketed: [false, false, false, false, false],
     portaoUnbarred: false,
   };
 }
@@ -361,6 +480,26 @@ function createInitialMouraState(): MouraHUDState {
   };
 }
 
+function createInitialLobisomemState(): LobisomemHUDState {
+  return {
+    state: 'DORMANT_CLOUD',
+    moonlightSurge: false,
+    radarAngle: null,
+    radarIntensity: 0,
+    resolved: false,
+  };
+}
+
+function createInitialProcissaoState(): ProcissaoHUDState {
+  return {
+    state: 'DORMANT',
+    frostIntensity: 0,
+    radarAngle: null,
+    radarIntensity: 0,
+    absolved: false,
+  };
+}
+
 const DEFAULT_UNLOCKED_CODEX = [
   'blueprint_overview',
   'bestiary_fradinho',
@@ -389,6 +528,8 @@ export interface GameStoreState {
   fradinho: FradinhoHUDState;
   coca: CocaHUDState;
   moura: MouraHUDState;
+  lobisomem: LobisomemHUDState;
+  procissao: ProcissaoHUDState;
   toasts: ToastMessage[];
   startTimeMs: number | null;
   elapsedSeconds: number;
@@ -420,6 +561,8 @@ export interface GameStoreState {
   updateFradinho: (partial: Partial<FradinhoHUDState>) => void;
   updateCoca: (partial: Partial<CocaHUDState>) => void;
   updateMoura: (partial: Partial<MouraHUDState>) => void;
+  updateLobisomem: (partial: Partial<LobisomemHUDState>) => void;
+  updateProcissao: (partial: Partial<ProcissaoHUDState>) => void;
   pushToast: (keyOrText: string | BilingualText, tone?: ToastMessage['tone'], durationMs?: number) => void;
   pruneToasts: (nowMs: number) => void;
   triggerMouraFlicker: (seconds: number) => void;
@@ -429,6 +572,7 @@ export interface GameStoreState {
   getQuickSlots: () => (ItemId | null)[];
   getSolvedPuzzleCount: () => number;
   getClaimedWardCount: () => number;
+  hydrateFromSave: (save: SaveDataV3) => void;
   startNewGame: () => void;
 }
 
@@ -456,6 +600,8 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   fradinho: createInitialFradinhoState(),
   coca: createInitialCocaState(),
   moura: createInitialMouraState(),
+  lobisomem: createInitialLobisomemState(),
+  procissao: createInitialProcissaoState(),
   toasts: [],
   startTimeMs: null,
   elapsedSeconds: 0,
@@ -557,12 +703,16 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
       get().pushToast('toast.combine_invalid', 'warning');
       return { success: false };
     }
-    set((s) => ({
-      inventory: [
-        ...s.inventory.filter((id) => id !== idA && id !== idB),
-        recipe.resultId,
-      ],
-    }));
+    const keepSet = new Set(recipe.keepIngredients ?? []);
+    set((s) => {
+      const next = s.inventory.filter(
+        (id) => (id !== idA && id !== idB) || keepSet.has(id)
+      );
+      if (!next.includes(recipe.resultId)) {
+        next.push(recipe.resultId);
+      }
+      return { inventory: next };
+    });
     get().pushToast(recipe.toastKey, 'clue', 5200);
     eventBus.emit('audio:clue_discovered');
     return { success: true, resultId: recipe.resultId };
@@ -597,6 +747,16 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   updateMoura: (partial) =>
     set((s) => ({
       moura: { ...s.moura, ...partial },
+    })),
+
+  updateLobisomem: (partial) =>
+    set((s) => ({
+      lobisomem: { ...s.lobisomem, ...partial },
+    })),
+
+  updateProcissao: (partial) =>
+    set((s) => ({
+      procissao: { ...s.procissao, ...partial },
     })),
 
   pushToast: (keyOrText, tone = 'info', durationMs = 4600) => {
@@ -636,7 +796,7 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   },
 
   getPrimaryThreatRadar: () => {
-    const { fradinho, coca, moura } = get();
+    const { fradinho, coca, moura, lobisomem, procissao } = get();
     const candidates: ThreatRadarState[] = [];
 
     if (fradinho.radarAngle !== null && fradinho.radarIntensity > 0.04) {
@@ -680,6 +840,32 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
       });
     }
 
+    if (lobisomem.radarAngle !== null && lobisomem.radarIntensity > 0.04) {
+      const labelKey =
+        lobisomem.state === 'HUNT_SOUND'
+          ? 'hud.radar_lobisomem_hunt'
+          : 'hud.radar_lobisomem_surge';
+      candidates.push({
+        entity: 'lobisomem',
+        angle: lobisomem.radarAngle,
+        intensity: lobisomem.radarIntensity,
+        labelKey,
+      });
+    }
+
+    if (procissao.radarAngle !== null && procissao.radarIntensity > 0.04) {
+      const labelKey =
+        procissao.state === 'WARNING_GAZE'
+          ? 'hud.radar_procissao_gaze'
+          : 'hud.radar_procissao_march';
+      candidates.push({
+        entity: 'procissao',
+        angle: procissao.radarAngle,
+        intensity: procissao.radarIntensity,
+        labelKey,
+      });
+    }
+
     if (candidates.length === 0) return null;
     candidates.sort((a, b) => b.intensity - a.intensity);
     return candidates[0];
@@ -688,15 +874,28 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
   getCurrentObjectiveKey: () => {
     const { puzzles, inventory } = get();
     if (puzzles.portaoUnbarred) return 'obj.escape_portao';
-    if (puzzles.wardICollected && puzzles.wardIICollected && puzzles.wardIIICollected) {
-      return 'obj.saguao_ritual';
+
+    const all5WardsClaimed =
+      (puzzles.wardICollected || puzzles.wardsSocketed[0]) &&
+      (puzzles.wardIICollected || puzzles.wardsSocketed[1]) &&
+      (puzzles.wardIIICollected || puzzles.wardsSocketed[2]) &&
+      (puzzles.wardIVCollected || puzzles.wardsSocketed[3]) &&
+      (puzzles.wardVCollected || puzzles.wardsSocketed[4]);
+
+    if (all5WardsClaimed) {
+      return puzzles.masterArmillaryAligned ? 'obj.saguao_ritual' : 'obj.torreao_armillary';
     }
+
     if (puzzles.escapeDoorUnlocked) {
       if (!puzzles.adegaDoorUnlocked) return 'obj.salao_piano';
-      if (!puzzles.wardICollected) return 'obj.adega_coca';
-      if (!puzzles.wardIICollected) return 'obj.cisterna_moura';
+      if (!puzzles.wardICollected && !puzzles.wardsSocketed[0]) return 'obj.adega_coca';
+      if (!puzzles.wardIICollected && !puzzles.wardsSocketed[1]) return 'obj.cisterna_moura';
+      if (!puzzles.wardVCollected && !puzzles.wardsSocketed[4]) return 'obj.capela_procissao';
+      if (!puzzles.wardIVCollected && !puzzles.wardsSocketed[3]) return 'obj.aposentos_lobisomem';
+      if (!puzzles.masterArmillaryAligned) return 'obj.torreao_armillary';
       return 'obj.saguao_ritual';
     }
+
     if (puzzles.wardIIICollected || puzzles.wardIIISpawned) return 'obj.open_saguao';
     if (puzzles.azulejoSolved && !puzzles.migasPlacedOnHearth) return 'obj.migas';
     if (puzzles.armillarySolved && !puzzles.azulejoSolved) return 'obj.azulejo';
@@ -710,31 +909,46 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
 
   getQuickSlots: () => {
     const { inventory, currentRoom } = get();
-    const inSubsoloOrSaguao =
-      currentRoom === 'adega' || currentRoom === 'cisterna' || currentRoom === 'saguao';
-    const priority: ItemId[] = inSubsoloOrSaguao
-      ? [
-          ITEM_IDS.SINO_SAO_JORGE,
-          ITEM_IDS.SAL_GROSSO,
-          ITEM_IDS.ALECRIM,
-          ITEM_IDS.SIGNO_SAIMAO,
-          ITEM_IDS.WARD_I,
-          ITEM_IDS.WARD_II,
-          ITEM_IDS.WARD_III,
-          ITEM_IDS.SELO_CERA,
-          ITEM_IDS.MIGAS,
-        ]
-      : [
-          ITEM_IDS.SAL_GROSSO,
-          ITEM_IDS.SINO_SAO_JORGE,
-          ITEM_IDS.SELO_CERA,
-          ITEM_IDS.MIGAS,
-          ITEM_IDS.ALECRIM,
-          ITEM_IDS.WARD_III,
-          ITEM_IDS.SIGNO_SAIMAO,
-          ITEM_IDS.WARD_I,
-          ITEM_IDS.WARD_II,
-        ];
+    let priority: ItemId[];
+
+    if (currentRoom === 'aposentos' || currentRoom === 'torreao' || currentRoom === 'salao_baile') {
+      priority = [
+        ITEM_IDS.LANCETA_PRATA,
+        ITEM_IDS.SIGNO_SAIMAO,
+        ITEM_IDS.SINO_SAO_JORGE,
+        ITEM_IDS.SAL_GROSSO,
+        ITEM_IDS.CASACA_INVERTIDA,
+        ITEM_IDS.ALECRIM,
+        ITEM_IDS.FEIXE_PURIFICACAO,
+      ];
+    } else if (currentRoom === 'capela' || currentRoom === 'cripta') {
+      priority = [
+        ITEM_IDS.SIGNO_SAIMAO,
+        ITEM_IDS.FEIXE_PURIFICACAO,
+        ITEM_IDS.SAL_GROSSO,
+        ITEM_IDS.SINO_SAO_JORGE,
+        ITEM_IDS.LANCETA_PRATA,
+      ];
+    } else if (currentRoom === 'adega' || currentRoom === 'cisterna' || currentRoom === 'saguao') {
+      priority = [
+        ITEM_IDS.SINO_SAO_JORGE,
+        ITEM_IDS.SIGNO_SAIMAO,
+        ITEM_IDS.SAL_GROSSO,
+        ITEM_IDS.LANCETA_PRATA,
+        ITEM_IDS.ALECRIM,
+        ITEM_IDS.FEIXE_PURIFICACAO,
+      ];
+    } else {
+      priority = [
+        ITEM_IDS.SAL_GROSSO,
+        ITEM_IDS.SELO_CERA,
+        ITEM_IDS.MIGAS,
+        ITEM_IDS.SIGNO_SAIMAO,
+        ITEM_IDS.SINO_SAO_JORGE,
+        ITEM_IDS.LANCETA_PRATA,
+        ITEM_IDS.CASACA_INVERTIDA,
+      ];
+    }
 
     const slots: (ItemId | null)[] = [];
     for (const id of priority) {
@@ -759,6 +973,9 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
     if (p.pianoSolved) count++;
     if (p.cocaBanished) count++;
     if (p.mouraAppeased) count++;
+    if (p.procissaoAbsolved) count++;
+    if (p.lobisomemResolved) count++;
+    if (p.masterArmillaryAligned) count++;
     if (p.portaoUnbarred) count++;
     return count;
   },
@@ -768,8 +985,85 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
     return (
       (p.wardICollected || p.wardsSocketed[0] ? 1 : 0) +
       (p.wardIICollected || p.wardsSocketed[1] ? 1 : 0) +
-      (p.wardIIICollected || p.wardsSocketed[2] ? 1 : 0)
+      (p.wardIIICollected || p.wardsSocketed[2] ? 1 : 0) +
+      (p.wardIVCollected || p.wardsSocketed[3] ? 1 : 0) +
+      (p.wardVCollected || p.wardsSocketed[4] ? 1 : 0)
     );
+  },
+
+  hydrateFromSave: (save) => {
+    const basePuzzles = createInitialPuzzleState();
+    const mergedPuzzles: PuzzleState = {
+      ...basePuzzles,
+      ...save.puzzles,
+      wardsSocketed: [
+        Boolean(save.puzzles.wardsSocketed?.[0]),
+        Boolean(save.puzzles.wardsSocketed?.[1]),
+        Boolean(save.puzzles.wardsSocketed?.[2]),
+        Boolean(save.puzzles.wardsSocketed?.[3]),
+        Boolean(save.puzzles.wardsSocketed?.[4]),
+      ],
+      afonsoResolutionPath: save.afonsoResolutionPath ?? save.puzzles.afonsoResolutionPath ?? null,
+    };
+
+    set({
+      screen: 'title',
+      hasStartedRun: !save.won,
+      currentRoom: save.player.currentRoom ?? 'biblioteca',
+      language: save.language ?? 'pt',
+      settings: { ...get().settings, ...save.settings },
+      lanternLevel: save.lanternLevel ?? 'standard',
+      inventory: Array.isArray(save.inventory) ? [...save.inventory] : [],
+      codexUnlocked: Array.isArray(save.codexUnlocked)
+        ? Array.from(new Set([...DEFAULT_UNLOCKED_CODEX, ...save.codexUnlocked]))
+        : [...DEFAULT_UNLOCKED_CODEX],
+      unreadCodexCount: 0,
+      puzzles: mergedPuzzles,
+      fradinho: {
+        ...createInitialFradinhoState(),
+        pacified: Boolean(save.resolved?.fradinho || mergedPuzzles.migasPlacedOnHearth),
+        state:
+          save.resolved?.fradinho || mergedPuzzles.migasPlacedOnHearth
+            ? 'PACIFIED_PACT'
+            : 'WALL_WHISPERS',
+      },
+      coca: {
+        ...createInitialCocaState(),
+        banished: Boolean(save.resolved?.coca || mergedPuzzles.cocaBanished),
+        state:
+          save.resolved?.coca || mergedPuzzles.cocaBanished ? 'BANISHED_GRATE' : 'PATROL_VAULT',
+      },
+      moura: {
+        ...createInitialMouraState(),
+        appeased: Boolean(save.resolved?.moura || mergedPuzzles.mouraAppeased),
+        state:
+          save.resolved?.moura || mergedPuzzles.mouraAppeased
+            ? 'APPEASED_DESENCANTO'
+            : 'LURE_CHANT',
+      },
+      lobisomem: {
+        ...createInitialLobisomemState(),
+        resolved: Boolean(save.resolved?.lobisomem || mergedPuzzles.lobisomemResolved),
+        state:
+          save.resolved?.lobisomem || mergedPuzzles.lobisomemResolved
+            ? 'FADO_BROKEN'
+            : 'DORMANT_CLOUD',
+      },
+      procissao: {
+        ...createInitialProcissaoState(),
+        absolved: Boolean(save.resolved?.procissao || mergedPuzzles.procissaoAbsolved),
+        state:
+          save.resolved?.procissao || mergedPuzzles.procissaoAbsolved
+            ? 'ABSOLVED_PEACE'
+            : 'DORMANT',
+      },
+      elapsedSeconds: typeof save.elapsedSeconds === 'number' ? save.elapsedSeconds : 0,
+      startTimeMs: null,
+      toasts: [],
+      hoverTarget: null,
+      inspectingItemId: null,
+      mouraFlickerTimer: 0,
+    });
   },
 
   startNewGame: () => {
@@ -787,6 +1081,8 @@ export const gameStore = createStore<GameStoreState>((set, get) => ({
       fradinho: createInitialFradinhoState(),
       coca: createInitialCocaState(),
       moura: createInitialMouraState(),
+      lobisomem: createInitialLobisomemState(),
+      procissao: createInitialProcissaoState(),
       toasts: [],
       startTimeMs: performance.now(),
       elapsedSeconds: 0,

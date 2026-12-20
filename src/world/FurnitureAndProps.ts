@@ -672,6 +672,226 @@ export function createInspectableMesh(itemId: ItemId, textures: PalaceTextures):
       }
       break;
     }
+
+    case ITEM_IDS.CONFISSAO_BALTAZAR: {
+      // Aged parchment confession letter from the Family Crypt
+      const paperMat = new THREE.MeshStandardMaterial({
+        map: textures.confessionLetter,
+        roughness: 0.86,
+      });
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.005), paperMat);
+      const crossPin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.042, 0.008), silver);
+      crossPin.position.set(0.07, -0.1, 0.006);
+      const crossBar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.01, 0.008), silver);
+      crossBar.position.set(0.07, -0.092, 0.006);
+      const beacon = makeHotspotBeacon(0.022, 0xd8e8ff);
+      beacon.position.set(0.07, -0.095, 0.014);
+      beacon.userData.hotspotId = 'baltazar_seal';
+      group.add(sheet, crossPin, crossBar, beacon);
+      break;
+    }
+
+    case ITEM_IDS.INCENSO_CAPELA: {
+      // Brass & ceramic liturgical frankincense vessel
+      const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.13, 18), brass);
+      urn.position.y = 0.065;
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.075, 0.03, 18), brass);
+      foot.position.y = 0.015;
+      const resinMat = new THREE.MeshStandardMaterial({
+        color: 0xe6b450,
+        emissive: 0x6b4510,
+        emissiveIntensity: 0.35,
+        roughness: 0.4,
+      });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const bead = new THREE.Mesh(new THREE.DodecahedronGeometry(0.016, 0), resinMat);
+        bead.position.set(Math.cos(a) * 0.028, 0.132 + (i % 2) * 0.01, Math.sin(a) * 0.028);
+        group.add(bead);
+      }
+      group.add(urn, foot);
+      break;
+    }
+
+    case ITEM_IDS.FEIXE_PURIFICACAO: {
+      // Rosemary & Frankincense Purification Bundle bound with gold cord
+      const herbs = createInspectableMesh(ITEM_IDS.ALECRIM, textures);
+      group.add(herbs);
+      const goldCord = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 20), brass);
+      goldCord.rotation.x = Math.PI / 2;
+      goldCord.position.y = 0.01;
+      const incensePouch = new THREE.Mesh(
+        new THREE.SphereGeometry(0.034, 14, 12),
+        new THREE.MeshStandardMaterial({
+          color: 0xdca84a,
+          emissive: 0x6b4610,
+          emissiveIntensity: 0.45,
+          roughness: 0.55,
+        })
+      );
+      incensePouch.position.set(0, 0.02, 0.032);
+      group.add(goldCord, incensePouch);
+      break;
+    }
+
+    case ITEM_IDS.DIARIO_AFONSO: {
+      // Dark bottle-green leather journal of Dom Afonso open to his handwritten entry
+      const coverMat = new THREE.MeshStandardMaterial({ color: 0x163329, roughness: 0.72 });
+      const pageMat = new THREE.MeshStandardMaterial({
+        map: textures.afonsoDiaryPage,
+        roughness: 0.85,
+      });
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.31, 0.024), coverMat);
+      const page = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.285), pageMat);
+      page.position.z = 0.013;
+      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.03), silver);
+      clasp.position.set(0.12, 0, 0);
+      const beacon = makeHotspotBeacon(0.022, 0xa8d8ff);
+      beacon.position.set(0, -0.02, 0.02);
+      beacon.userData.hotspotId = 'afonso_entry';
+      group.add(cover, page, clasp, beacon);
+      break;
+    }
+
+    case ITEM_IDS.LANCETA_PRATA: {
+      // Hallmarked Lisbon silver surgical lancet with mother-of-pearl handle
+      const pearlMat = new THREE.MeshPhysicalMaterial({
+        color: 0xeef2f6,
+        roughness: 0.16,
+        metalness: 0.12,
+        clearcoat: 1.0,
+      });
+      const silverBladeMat = new THREE.MeshStandardMaterial({
+        color: 0xf0f5ff,
+        emissive: 0x3b4d68,
+        emissiveIntensity: 0.35,
+        metalness: 0.96,
+        roughness: 0.1,
+      });
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.12, 0.012), pearlMat);
+      handle.position.y = -0.055;
+      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.016, 0.016), silver);
+      bolster.position.y = 0.01;
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.12, 4), silverBladeMat);
+      blade.scale.set(1.0, 1.0, 0.35);
+      blade.position.y = 0.075;
+      const beacon = makeHotspotBeacon(0.02, 0xc8e4ff);
+      beacon.position.set(0, 0.015, 0.016);
+      beacon.userData.hotspotId = 'lancet_hallmark';
+      group.add(handle, bolster, blade, beacon);
+      break;
+    }
+
+    case ITEM_IDS.CASACA_VELUDO: {
+      // Rich dark velvet aristocratic frock coat with embroidered gold crest & invert_casaca hotspot!
+      const velvetDark = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.9 });
+      const liningSilk = new THREE.MeshStandardMaterial({ color: 0x7c1d28, roughness: 0.55 });
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.052), velvetDark);
+      const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.18, 0.014), liningSilk);
+      lapelL.position.set(-0.048, 0.05, 0.028);
+      lapelL.rotation.z = 0.22;
+      const lapelR = lapelL.clone();
+      lapelR.position.x = 0.048;
+      lapelR.rotation.z = -0.22;
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.062), velvetDark);
+      collar.position.set(0, 0.155, 0);
+      // 4 gilded buttons
+      for (let i = 0; i < 4; i++) {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 10), brass);
+        btn.position.set(0.036, 0.06 - i * 0.055, 0.03);
+        group.add(btn);
+      }
+      // Prominent glowing hotspot to turn the coat inside-out ('invert_casaca')!
+      const invertSeam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.14, 0.02),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      invertSeam.position.set(0, 0.02, 0.036);
+      invertSeam.userData.hotspotId = 'invert_casaca';
+
+      const beacon = makeHotspotBeacon(0.032, 0xffd27a);
+      beacon.position.set(0, 0.02, 0.038);
+      beacon.userData.hotspotId = 'invert_casaca';
+      group.add(torso, lapelL, lapelR, collar, invertSeam, beacon);
+      break;
+    }
+
+    case ITEM_IDS.CASACA_INVERTIDA: {
+      // Turned inside-out showing crimson silk lining ready for the hearth fire
+      const crimsonSilk = new THREE.MeshStandardMaterial({
+        color: 0x8a1c28,
+        emissive: 0x3b0b10,
+        emissiveIntensity: 0.35,
+        roughness: 0.52,
+      });
+      const silverStitch = new THREE.MeshStandardMaterial({ color: 0xd8dce6, roughness: 0.4 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.052), crimsonSilk);
+      const seamL = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.28, 0.056), silverStitch);
+      seamL.position.x = -0.075;
+      const seamR = seamL.clone();
+      seamR.position.x = 0.075;
+      group.add(body, seamL, seamR);
+      break;
+    }
+
+    case ITEM_IDS.WARD_IV: {
+      // Ward IV: O Anel de Sinete do Sétimo Filho — Silver signet ring with moonstone crescent
+      const moonSilver = new THREE.MeshStandardMaterial({
+        color: 0xe8eef8,
+        emissive: 0x3e5e8c,
+        emissiveIntensity: 0.45,
+        metalness: 0.94,
+        roughness: 0.14,
+      });
+      const moonGem = new THREE.MeshStandardMaterial({
+        color: 0x9ecbff,
+        emissive: 0x5ea6ff,
+        emissiveIntensity: 1.2,
+        roughness: 0.12,
+        metalness: 0.25,
+      });
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.015, 14, 32), moonSilver);
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.022, 16), moonSilver);
+      bezel.position.set(0, 0.064, 0);
+      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 1), moonGem);
+      stone.scale.set(1.1, 0.55, 1.1);
+      stone.position.set(0, 0.078, 0);
+      const beacon = makeHotspotBeacon(0.032, 0x9ecbff);
+      beacon.rotation.x = Math.PI / 2;
+      beacon.position.set(0, 0.078, 0);
+      beacon.userData.hotspotId = 'ward_iv_crest';
+      group.add(band, bezel, stone, beacon);
+      break;
+    }
+
+    case ITEM_IDS.WARD_V: {
+      // Ward V: A Cruz de Prata do Encomendador — Filigree silver sanctuary cross
+      const holySilver = new THREE.MeshStandardMaterial({
+        color: 0xf0f2f7,
+        emissive: 0x5c4a1e,
+        emissiveIntensity: 0.4,
+        metalness: 0.92,
+        roughness: 0.16,
+      });
+      const coreCrystal = new THREE.MeshStandardMaterial({
+        color: 0xffe08a,
+        emissive: 0xffc442,
+        emissiveIntensity: 1.3,
+        roughness: 0.12,
+      });
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.22, 0.014), holySilver);
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.026, 0.014), holySilver);
+      hBar.position.y = 0.038;
+      const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.006, 10, 24), brass);
+      haloRing.position.y = 0.038;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.02, 0), coreCrystal);
+      gem.position.set(0, 0.038, 0.012);
+      const beacon = makeHotspotBeacon(0.03, 0xffe08a);
+      beacon.position.set(0, 0.038, 0.014);
+      beacon.userData.hotspotId = 'ward_v_crest';
+      group.add(vBar, hBar, haloRing, gem, beacon);
+      break;
+    }
   }
 
   group.traverse((obj) => {
@@ -695,7 +915,10 @@ export function createWorldPropMesh(itemId: ItemId, textures: PalaceTextures): T
     itemId === ITEM_IDS.CHAVE_ADEGA ||
     itemId === ITEM_IDS.WARD_I ||
     itemId === ITEM_IDS.WARD_II ||
-    itemId === ITEM_IDS.SINO_SAO_JORGE
+    itemId === ITEM_IDS.SINO_SAO_JORGE ||
+    itemId === ITEM_IDS.LANCETA_PRATA ||
+    itemId === ITEM_IDS.WARD_IV ||
+    itemId === ITEM_IDS.WARD_V
   ) {
     mesh.scale.setScalar(1.22);
   }
@@ -1913,7 +2136,7 @@ export function createGrandfatherClock(
 }
 
 export function createWardPedestal(
-  wardNumber: 1 | 2 | 3,
+  wardNumber: 1 | 2 | 3 | 4 | 5,
   textures: PalaceTextures,
   interactables: Map<string, InteractableConfig>
 ): { group: THREE.Group; socketedMesh: THREE.Group } {
@@ -1951,9 +2174,14 @@ export function createWardPedestal(
   basin.position.y = 1.085;
 
   // Socketed Ward mesh (hidden until player sockets matching Ward!)
-  const itemId =
-    wardNumber === 1 ? ITEM_IDS.WARD_I : wardNumber === 2 ? ITEM_IDS.WARD_II : ITEM_IDS.WARD_III;
-  const socketedMesh = createInspectableMesh(itemId, textures);
+  const wardItems: Record<1 | 2 | 3 | 4 | 5, ItemId> = {
+    1: ITEM_IDS.WARD_I,
+    2: ITEM_IDS.WARD_II,
+    3: ITEM_IDS.WARD_III,
+    4: ITEM_IDS.WARD_IV,
+    5: ITEM_IDS.WARD_V,
+  };
+  const socketedMesh = createInspectableMesh(wardItems[wardNumber], textures);
   socketedMesh.scale.setScalar(1.35);
   socketedMesh.position.set(0, 1.24, 0);
   socketedMesh.visible = false;
@@ -1962,22 +2190,24 @@ export function createWardPedestal(
   pedestalBody.add(plinth, column, capital, bezel, basin);
   group.add(pedestalBody, socketedMesh);
 
-  const interactId =
-    wardNumber === 1
-      ? INTERACTABLE_IDS.SAGUAO_PEDESTAL_1
-      : wardNumber === 2
-        ? INTERACTABLE_IDS.SAGUAO_PEDESTAL_2
-        : INTERACTABLE_IDS.SAGUAO_PEDESTAL_3;
-  const labelKey =
-    wardNumber === 1
-      ? 'interact.saguao_pedestal_1'
-      : wardNumber === 2
-        ? 'interact.saguao_pedestal_2'
-        : 'interact.saguao_pedestal_3';
+  const interactIds: Record<1 | 2 | 3 | 4 | 5, string> = {
+    1: INTERACTABLE_IDS.SAGUAO_PEDESTAL_1,
+    2: INTERACTABLE_IDS.SAGUAO_PEDESTAL_2,
+    3: INTERACTABLE_IDS.SAGUAO_PEDESTAL_3,
+    4: INTERACTABLE_IDS.SAGUAO_PEDESTAL_4,
+    5: INTERACTABLE_IDS.SAGUAO_PEDESTAL_5,
+  };
+  const labelKeys: Record<1 | 2 | 3 | 4 | 5, string> = {
+    1: 'interact.saguao_pedestal_1',
+    2: 'interact.saguao_pedestal_2',
+    3: 'interact.saguao_pedestal_3',
+    4: 'interact.saguao_pedestal_4',
+    5: 'interact.saguao_pedestal_5',
+  };
 
   registerInteractable(interactables, {
-    id: interactId,
-    labelKey,
+    id: interactIds[wardNumber],
+    labelKey: labelKeys[wardNumber],
     verb: 'use',
     maxDistance: 3.0,
     object: pedestalBody,
@@ -2693,6 +2923,473 @@ export function createSunkenOuroFalsoCluster(
   });
 
   return group;
+}
+
+// ============================================================================
+// Milestone 3 Hero Furniture & Mechanisms (Capela, Cripta, Aposentos, Torreão)
+// ============================================================================
+
+export function createChapelAltarAndReliquary(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>,
+  worldProps: Map<string, THREE.Object3D>,
+  candleFlames: THREE.Mesh[]
+): {
+  group: THREE.Group;
+  brazierFlameMesh: THREE.Mesh;
+  brazierLight: THREE.PointLight;
+  reliquaryLidPivot: THREE.Object3D;
+  wardVMesh: THREE.Object3D;
+} {
+  // Local front faces +Z (South down the Chapel nave)
+  const group = new THREE.Group();
+  const marble = new THREE.MeshStandardMaterial({ color: 0xeee8da, roughness: 0.28, metalness: 0.05 });
+  const talhaGold = makeBrassMaterial(0xd6aa48, 0.28, 0.86);
+  const darkWood = makeWoodMaterial(textures, 0x6e4e3a, 0.45);
+  const crimsonCloth = new THREE.MeshStandardMaterial({ color: 0x6c1420, roughness: 0.9 });
+  const silver = makeBrassMaterial(0xd8dce4, 0.22, 0.92);
+
+  // Two marble chancel steps + High Altar table
+  const step1 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 1.9), marble);
+  step1.position.set(0, 0.08, 0.3);
+  const altarTable = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.02, 0.92), marble);
+  altarTable.position.set(0, 0.67, 0);
+  const altarRunner = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.02, 0.96), crimsonCloth);
+  altarRunner.position.set(0, 1.19, 0.02);
+  group.add(step1, altarTable, altarRunner);
+
+  // Baroque Portuguese Talha Dourada retable backdrop rising behind altar
+  const retableBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.8, 0.22), darkWood);
+  retableBack.position.set(0, 2.7, -0.58);
+  const retableArch = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 10, 28, Math.PI), talhaGold);
+  retableArch.position.set(0, 3.4, -0.44);
+  for (const cx of [-1.2, -0.7, 0.7, 1.2]) {
+    const solCol = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 2.6, 12), talhaGold);
+    solCol.position.set(cx, 2.5, -0.42);
+    group.add(solCol);
+  }
+  const sunCross = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.08), talhaGold);
+  sunCross.position.set(0, 3.0, -0.4);
+  const sunCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.08), talhaGold);
+  sunCrossH.position.set(0, 3.16, -0.4);
+  group.add(retableBack, retableArch, sunCross, sunCrossH);
+
+  // Flanking Altar Candelabras
+  const candL = createCandelabra(candleFlames, 3);
+  candL.position.set(-1.02, 1.18, 0.05);
+  const candR = createCandelabra(candleFlames, 3);
+  candR.position.set(1.02, 1.18, 0.05);
+  group.add(candL, candR);
+
+  // --- Clickable High-Altar Silver Reliquary (Center of Altar, containing Ward V) ---
+  const relGroup = new THREE.Group();
+  relGroup.position.set(0, 1.2, -0.04);
+  const relBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.34), silver);
+  relBase.position.y = 0.09;
+  const relVelvet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.02, 0.26), crimsonCloth);
+  relVelvet.position.y = 0.18;
+
+  const reliquaryLidPivot = new THREE.Group();
+  reliquaryLidPivot.position.set(0, 0.18, -0.17);
+  const lidBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.34), silver);
+  lidBody.position.set(0, 0.06, 0.17);
+  const lidTrim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.3), talhaGold);
+  lidTrim.position.set(0, 0.13, 0.17);
+  reliquaryLidPivot.add(lidBody, lidTrim);
+
+  const relHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.62, 0.45, 0.5),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  relHit.position.y = 0.2;
+  relGroup.add(relBase, relVelvet, reliquaryLidPivot, relHit);
+  group.add(relGroup);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CAPELA_RELIQUARY,
+    labelKey: 'interact.capela_reliquary',
+    verb: 'examine',
+    maxDistance: 3.3,
+    object: relGroup,
+    enabled: true,
+  });
+
+  // Ward V: A Cruz de Prata do Encomendador inside reliquary (revealed when Procissão is absolved!)
+  const wardVMesh = createWorldPropMesh(ITEM_IDS.WARD_V, textures);
+  wardVMesh.position.set(0, 1.44, -0.02);
+  wardVMesh.visible = false;
+  const wardVHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.42, 0.42),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  wardVMesh.add(wardVHit);
+  group.add(wardVMesh);
+  worldProps.set(INTERACTABLE_IDS.PROP_WARD_V, wardVMesh);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.PROP_WARD_V,
+    labelKey: 'item.ward_v.name',
+    verb: 'pickup',
+    maxDistance: 3.3,
+    object: wardVMesh,
+    enabled: false,
+  });
+
+  // --- Clickable Bronze Brazier Stand in front-left of Altar (x = -1.25, z = 0.95) ---
+  const brazierGroup = new THREE.Group();
+  brazierGroup.position.set(-1.25, 0, 0.95);
+  const bFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.12, 12), makeDarkIronMaterial());
+  bFoot.position.y = 0.06;
+  const bStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.78, 12), makeDarkIronMaterial());
+  bStem.position.y = 0.48;
+  const bBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.16, 0.24, 16), talhaGold);
+  bBowl.position.y = 0.94;
+  const bAsh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.28, 16),
+    new THREE.MeshStandardMaterial({ color: 0x262426, roughness: 0.95 })
+  );
+  bAsh.rotation.x = -Math.PI / 2;
+  bAsh.position.y = 1.05;
+
+  const brazierFlameMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.16, 0.42, 12),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc858,
+      transparent: true,
+      opacity: 0.9,
+    })
+  );
+  brazierFlameMesh.position.y = 1.24;
+  brazierFlameMesh.visible = false;
+
+  const brazierLight = new THREE.PointLight(0xffbe54, 0, 11.5, 1.5);
+  brazierLight.position.set(0, 1.48, 0);
+
+  const bHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 1.45, 0.75),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  bHit.position.y = 0.75;
+  brazierGroup.add(bFoot, bStem, bBowl, bAsh, brazierFlameMesh, brazierLight, bHit);
+  group.add(brazierGroup);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CAPELA_BRAZIER,
+    labelKey: 'interact.capela_brazier',
+    verb: 'use',
+    maxDistance: 3.3,
+    object: brazierGroup,
+    enabled: true,
+  });
+
+  return { group, brazierFlameMesh, brazierLight, reliquaryLidPivot, wardVMesh };
+}
+
+export function createChapelBellRope(
+  interactables: Map<string, InteractableConfig>
+): { group: THREE.Group; ropePivot: THREE.Object3D } {
+  const group = new THREE.Group();
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xb69c6c, roughness: 0.94 });
+  const tasselMat = new THREE.MeshStandardMaterial({ color: 0x7c1824, roughness: 0.88 });
+  const brass = makeBrassMaterial();
+
+  const ropePivot = new THREE.Group();
+  ropePivot.position.set(0, 5.2, 0);
+  const ropeCord = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 4.1, 10), ropeMat);
+  ropeCord.position.y = -2.05;
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), brass);
+  knot.position.y = -4.05;
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 10), tasselMat);
+  tassel.position.y = -4.22;
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 2.2, 0.55),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hit.position.y = -3.6;
+  ropePivot.add(ropeCord, knot, tassel, hit);
+  group.add(ropePivot);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CAPELA_BELL_ROPE,
+    labelKey: 'interact.capela_bell_rope',
+    verb: 'use',
+    maxDistance: 3.4,
+    object: ropePivot,
+    enabled: true,
+  });
+
+  return { group, ropePivot };
+}
+
+export function createCryptSarcophagus(textures: PalaceTextures): THREE.Group {
+  const group = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    bumpMap: textures.pedraLioz.bumpMap,
+    bumpScale: 0.02,
+    roughness: 0.82,
+  });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.72, 2.22), stone);
+  base.position.y = 0.36;
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.16, 2.3), stone);
+  lid.position.y = 0.8;
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.3), stone);
+  crossV.position.set(0, 0.9, 0);
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.12), stone);
+  crossH.position.set(0, 0.9, -0.25);
+  group.add(base, lid, crossV, crossH);
+  return group;
+}
+
+export function createCamaDeBilros(textures: PalaceTextures): THREE.Group {
+  // Authentic 19th-century Portuguese turned-spindle four-poster bed
+  const group = new THREE.Group();
+  const wood = makeWoodMaterial(textures, 0x7e5a46, 0.38);
+  const greenSilk = new THREE.MeshStandardMaterial({ color: 0x1a3e31, roughness: 0.86 });
+  const creamLinen = new THREE.MeshStandardMaterial({ color: 0xeae3d2, roughness: 0.85 });
+  const brass = makeBrassMaterial();
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.32, 2.24), wood);
+  frame.position.y = 0.38;
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.24, 2.12), creamLinen);
+  mattress.position.y = 0.64;
+  const quilt = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.12, 1.56), greenSilk);
+  quilt.position.set(0, 0.74, 0.26);
+  const pillowL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.42), creamLinen);
+  pillowL.position.set(-0.42, 0.8, -0.78);
+  const pillowR = pillowL.clone();
+  pillowR.position.x = 0.42;
+  const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.92, 1.1, 0.1), wood);
+  headboard.position.set(0, 1.05, -1.08);
+  group.add(frame, mattress, quilt, pillowL, pillowR, headboard);
+
+  // Four turned bilros canopy posts & top tester cornice
+  const posts: [number, number][] = [
+    [-0.92, -1.08],
+    [0.92, -1.08],
+    [-0.92, 1.08],
+    [0.92, 1.08],
+  ];
+  for (const [px, pz] of posts) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 2.55, 12), wood);
+    post.position.set(px, 1.275, pz);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), wood);
+    bulb.position.set(px, 1.4, pz);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), brass);
+    finial.position.set(px, 2.6, pz);
+    group.add(post, bulb, finial);
+  }
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.14, 2.3), greenSilk);
+  canopy.position.y = 2.52;
+  group.add(canopy);
+  return group;
+}
+
+export function createAposentosHearth(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>,
+  worldProps: Map<string, THREE.Object3D>,
+  candleFlames: THREE.Mesh[]
+): {
+  group: THREE.Group;
+  hearthLight: THREE.PointLight;
+  fireMesh: THREE.Mesh;
+  wardIVMesh: THREE.Object3D;
+} {
+  // Local front faces +Z
+  const group = new THREE.Group();
+  const greenMarble = new THREE.MeshStandardMaterial({ color: 0x26443a, roughness: 0.34, metalness: 0.08 });
+  const darkStone = new THREE.MeshStandardMaterial({ color: 0x1e1d20, roughness: 0.94 });
+  const iron = makeDarkIronMaterial();
+
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.1, 0.88), greenMarble);
+  apron.position.set(0, 0.05, 0.28);
+  const pierL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.5, 0.52), greenMarble);
+  pierL.position.set(-0.76, 0.75, 0.06);
+  const pierR = pierL.clone();
+  pierR.position.x = 0.76;
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.54), greenMarble);
+  lintel.position.set(0, 1.52, 0.08);
+  const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.12, 0.64), greenMarble);
+  mantel.position.set(0, 1.74, 0.1);
+  const firebox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.32, 0.12), darkStone);
+  firebox.position.set(0, 0.68, -0.14);
+  const grate = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.1, 0.32), iron);
+  grate.position.set(0, 0.16, 0.04);
+
+  const fireMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.24, 0.48, 10),
+    new THREE.MeshBasicMaterial({ color: 0xff7b28 })
+  );
+  fireMesh.position.set(0, 0.38, 0.05);
+
+  const hearthLight = new THREE.PointLight(0xff8438, 2.5, 9.0, 1.6);
+  hearthLight.position.set(0, 0.56, 0.42);
+
+  const candL = createCandelabra(candleFlames, 1);
+  candL.position.set(-0.74, 1.8, 0.15);
+  const candR = createCandelabra(candleFlames, 1);
+  candR.position.set(0.74, 1.8, 0.15);
+
+  // Ward IV: Anel de Sinete do Sétimo Filho (spawns gleaming on apron when Afonso's fado is broken!)
+  const wardIVMesh = createWorldPropMesh(ITEM_IDS.WARD_IV, textures);
+  wardIVMesh.position.set(0, 0.18, 0.56);
+  wardIVMesh.visible = false;
+  const wHit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.45, 0.45),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  wardIVMesh.add(wHit);
+
+  const interactGroup = new THREE.Group();
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 1.35, 0.85),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hit.position.set(0, 0.68, 0.28);
+  interactGroup.add(apron, grate, fireMesh, hit);
+
+  group.add(pierL, pierR, lintel, mantel, firebox, hearthLight, candL, candR, wardIVMesh, interactGroup);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.APOSENTOS_HEARTH,
+    labelKey: 'interact.aposentos_hearth',
+    verb: 'use',
+    maxDistance: 3.3,
+    object: interactGroup,
+    enabled: true,
+  });
+
+  worldProps.set(INTERACTABLE_IDS.PROP_WARD_IV, wardIVMesh);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.PROP_WARD_IV,
+    labelKey: 'item.ward_iv.name',
+    verb: 'pickup',
+    maxDistance: 3.3,
+    object: wardIVMesh,
+    enabled: false,
+  });
+
+  return { group, hearthLight, fireMesh, wardIVMesh };
+}
+
+export function createApothecaryChest(textures: PalaceTextures): THREE.Group {
+  const group = new THREE.Group();
+  const wood = makeWoodMaterial(textures, 0x8e6b58, 0.36);
+  const velvet = new THREE.MeshStandardMaterial({ color: 0x1a3e31, roughness: 0.9 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.84, 0.54), wood);
+  base.position.y = 0.42;
+  const openTray = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.38), wood);
+  openTray.position.set(0, 0.88, 0.02);
+  const liner = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.02, 0.32), velvet);
+  liner.position.set(0, 0.925, 0.02);
+  const openLid = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.04), wood);
+  openLid.position.set(0, 1.08, -0.16);
+  openLid.rotation.x = -0.22;
+  group.add(base, openTray, liner, openLid);
+  return group;
+}
+
+export function createMasterArmillarySphere(
+  textures: PalaceTextures,
+  interactables: Map<string, InteractableConfig>
+): {
+  group: THREE.Group;
+  rings: [THREE.Object3D, THREE.Object3D, THREE.Object3D];
+  goldenBeam: THREE.Mesh;
+} {
+  const group = new THREE.Group();
+  const lioz = new THREE.MeshStandardMaterial({
+    map: textures.pedraLioz.map,
+    roughness: 0.74,
+  });
+  const brass = makeBrassMaterial(0xd8ae4e, 0.22, 0.92);
+  const darkBrass = makeBrassMaterial(0x9a742c, 0.36, 0.84);
+
+  // Monumental octagonal stone plinth (y = 0..1.05)
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.82, 0.24, 8), lioz);
+  plinth.position.y = 0.12;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.72, 8), lioz);
+  col.position.y = 0.6;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.44, 0.16, 8), darkBrass);
+  cap.position.y = 1.04;
+  group.add(plinth, col, cap);
+
+  const centerY = 1.98;
+  const cradle = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.036, 12, 40, Math.PI), darkBrass);
+  cradle.position.y = centerY;
+  cradle.rotation.z = Math.PI;
+  const sunCore = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 24, 18),
+    new THREE.MeshStandardMaterial({
+      color: 0xffd778,
+      emissive: 0xd49626,
+      emissiveIntensity: 0.95,
+      metalness: 0.85,
+      roughness: 0.18,
+    })
+  );
+  sunCore.position.y = centerY;
+  group.add(cradle, sunCore);
+
+  const ringRadii = [0.76, 0.6, 0.44];
+  const rings: THREE.Object3D[] = [];
+  for (let i = 0; i < 3; i++) {
+    const rGroup = new THREE.Group();
+    rGroup.position.y = centerY;
+    rGroup.rotation.set(i * 0.45, i * 0.7, 0);
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(ringRadii[i], 0.028, 12, 48), brass);
+    const jewel = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 12, 12),
+      new THREE.MeshStandardMaterial({
+        color: 0xffd778,
+        emissive: 0xffb832,
+        emissiveIntensity: 0.85,
+      })
+    );
+    jewel.position.set(0, ringRadii[i], 0);
+    rGroup.add(torus, jewel);
+    group.add(rGroup);
+    rings.push(rGroup);
+  }
+
+  // Golden Solstice Beam rising from the Master Armillary when aligned with Ward IV
+  const goldenBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.62, 5.4, 20, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xffdf84,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  goldenBeam.position.set(0, centerY + 1.8, 0);
+  goldenBeam.visible = false;
+  group.add(goldenBeam);
+
+  // Generous clickable hit volume around the entire monumental sphere
+  const hit = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.86, 0.86, 2.2, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hit.position.y = 1.6;
+  group.add(hit);
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.TORREAO_MASTER_ARMILLARY,
+    labelKey: 'interact.torreao_master_armillary',
+    verb: 'rotate',
+    maxDistance: 3.6,
+    object: group,
+    enabled: true,
+  });
+
+  return {
+    group,
+    rings: rings as [THREE.Object3D, THREE.Object3D, THREE.Object3D],
+    goldenBeam,
+  };
 }
 
 export { makeDarkIronMaterial };

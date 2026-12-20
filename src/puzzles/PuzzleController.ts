@@ -27,7 +27,7 @@ interface TileSlideAnim {
 export class PuzzleController {
   private palace: PalaceRefs;
 
-  // Milestone 1 baseline transforms captured from PalaceBuilder so reset() is exact
+  // Milestone 1 baseline transforms captured from PalaceBuilder so reset()/syncFromState() are exact
   private segredoPilasterBaseX: number;
   private segredoPilasterBaseZ: number;
   private armillaryBaseZ: number;
@@ -58,6 +58,15 @@ export class PuzzleController {
   private adegaPikeBasePos: THREE.Vector3;
   private adegaPikeLeverBaseRotX: number;
 
+  // Milestone 3 baseline transforms
+  private capelaDoorClosedRotY: number;
+  private capelaReliquaryClosedRotX: number;
+  private capelaBellRopeBaseY: number;
+  private aposentosDoorClosedRotY: number;
+  private aposDrapeLeftBaseX: number;
+  private aposDrapeRightBaseX: number;
+  private aposDrapeBaseScaleX: number;
+
   // Smooth animation states
   private ringAngles: [number, number, number] = [0, 0, 0];
   private tileAnims = new Map<number, TileSlideAnim>();
@@ -67,6 +76,7 @@ export class PuzzleController {
   private victoryCountdown: number | null = null;
   private ouroRejectedSynced = false;
   private pianoKeyTimers: number[] = [0, 0, 0, 0, 0];
+  private bellRopePullTimer = 0;
   private portaoOpenedFinal = false;
   private animClock = 0;
 
@@ -112,49 +122,85 @@ export class PuzzleController {
     this.adegaPikeBasePos = palace.adegaPikePivot.position.clone();
     this.adegaPikeLeverBaseRotX = palace.adegaPikeLeverPivot.rotation.x;
 
-    this.reset();
+    // Milestone 3 baselines
+    this.capelaDoorClosedRotY = palace.capelaDoorPivot.rotation.y;
+    this.capelaReliquaryClosedRotX = palace.capelaReliquaryLidPivot.rotation.x;
+    this.capelaBellRopeBaseY = palace.capelaBellRopePivot.position.y;
+    this.aposentosDoorClosedRotY = palace.aposentosDoorPivot.rotation.y;
+
+    this.aposDrapeLeftBaseX = palace.aposentosDrapes.leftPanel.position.x;
+    this.aposDrapeRightBaseX = palace.aposentosDrapes.rightPanel.position.x;
+    this.aposDrapeBaseScaleX = palace.aposentosDrapes.leftPanel.scale.x || 1;
+
+    this.syncFromState();
   }
 
   reset(): void {
+    this.syncFromState();
+  }
+
+  /**
+   * Snaps every world door, collider, pickup, puzzle rig, water level, flame, and Ward socket
+   * cleanly to the current Zustand gameStore state (works for both fresh New Game & localStorage Save Hydration!).
+   */
+  syncFromState(): void {
     this.tileAnims.clear();
     this.hintTileId = null;
     this.hintClock = 0;
     this.hintToastShown = false;
     this.victoryCountdown = null;
-    this.ouroRejectedSynced = false;
     this.pianoKeyTimers = [0, 0, 0, 0, 0];
+    this.bellRopePullTimer = 0;
     this.portaoOpenedFinal = false;
-    this.animClock = 0;
 
-    const p = gameStore.getState().puzzles;
+    const state = gameStore.getState();
+    const p = state.puzzles;
+    const inv = new Set(state.inventory);
+    const codex = new Set(state.codexUnlocked);
+    this.ouroRejectedSynced = p.ouroFalsoRejected;
 
-    // ---- Milestone 1 resets ----
+    // ---- Milestone 1 sync ----
     for (let i = 0; i < 4; i++) {
-      this.palace.contador.drawers[i].position.z = this.palace.contador.drawerClosedZ[i];
+      this.palace.contador.drawers[i].position.z =
+        this.palace.contador.drawerClosedZ[i] + (p.contadorDrawersOpen[i] ? 0.34 : 0);
     }
-    this.palace.contador.segredoPilaster.position.x = this.segredoPilasterBaseX;
-    this.palace.contador.segredoPilaster.position.z = this.segredoPilasterBaseZ;
-    this.palace.contador.segredoTray.position.z = this.palace.contador.trayClosedZ;
-    this.palace.contador.chaveGabineteMesh.visible = false;
-    this.palace.contador.penteOuroMesh.visible = false;
-    this.setInteractableEnabled(INTERACTABLE_IDS.CONTADOR_SEGREDO, false);
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_CHAVE_GABINETE, false);
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_PENTE_OURO, false);
+    this.palace.contador.segredoPilaster.position.x =
+      this.segredoPilasterBaseX + (p.contadorSegredoOpen ? 0.05 : 0);
+    this.palace.contador.segredoPilaster.position.z =
+      this.segredoPilasterBaseZ +
+      (p.contadorSegredoOpen ? 0.14 : p.contadorSegredoRevealed ? 0.055 : 0);
+    this.palace.contador.segredoTray.position.z =
+      this.palace.contador.trayClosedZ + (p.contadorSegredoOpen ? 0.38 : 0);
 
-    this.palace.vitrineDoorPivot.rotation.y = this.vitrineClosedRotY;
-    this.setInteractableEnabled(INTERACTABLE_IDS.GABINETE_VITRINE, true);
+    const showChaveGab =
+      p.contadorSegredoOpen && !inv.has(ITEM_IDS.CHAVE_GABINETE) && !p.vitrineUnlocked;
+    const showPente =
+      p.contadorSegredoOpen && !inv.has(ITEM_IDS.PENTE_OURO) && !p.mouraAppeased;
+    this.palace.contador.chaveGabineteMesh.visible = showChaveGab;
+    this.palace.contador.penteOuroMesh.visible = showPente;
+    this.setInteractableEnabled(
+      INTERACTABLE_IDS.CONTADOR_SEGREDO,
+      p.contadorSegredoRevealed && !p.contadorSegredoOpen
+    );
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_CHAVE_GABINETE, showChaveGab);
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_PENTE_OURO, showPente);
+
+    this.palace.vitrineDoorPivot.rotation.y = this.vitrineClosedRotY + (p.vitrineUnlocked ? -1.72 : 0);
+    this.setInteractableEnabled(INTERACTABLE_IDS.GABINETE_VITRINE, !p.vitrineUnlocked);
 
     for (let i = 0; i < 3; i++) {
       const angle = p.armillaryRings[i] * (Math.PI / 6);
       this.ringAngles[i] = angle;
       this.applyArmillaryRingRotation(i, angle);
     }
-    this.palace.armillary.baseCompartment.position.z = this.armillaryBaseZ;
-    this.palace.armillary.seloCeraMesh.visible = false;
-    this.setInteractableEnabled(INTERACTABLE_IDS.ARMILLARY_RING_0, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.ARMILLARY_RING_1, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.ARMILLARY_RING_2, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_SELO_CERA, false);
+    this.palace.armillary.baseCompartment.position.z =
+      this.armillaryBaseZ + (p.armillarySolved ? 0.28 : 0);
+    const showSelo = p.armillarySolved && !inv.has(ITEM_IDS.SELO_CERA) && !p.keyholeWaxSealed;
+    this.palace.armillary.seloCeraMesh.visible = showSelo;
+    this.setInteractableEnabled(INTERACTABLE_IDS.ARMILLARY_RING_0, !p.armillarySolved);
+    this.setInteractableEnabled(INTERACTABLE_IDS.ARMILLARY_RING_1, !p.armillarySolved);
+    this.setInteractableEnabled(INTERACTABLE_IDS.ARMILLARY_RING_2, !p.armillarySolved);
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_SELO_CERA, showSelo);
     this.refreshArmillaryLabels();
 
     const board = p.azulejoBoard.length === 9 ? p.azulejoBoard : INITIAL_AZULEJO_BOARD;
@@ -164,135 +210,240 @@ export class PuzzleController {
         const tileMesh = this.palace.azulejoBoard.tiles[tileId];
         tileMesh.position.copy(this.palace.azulejoBoard.getSlotLocalPosition(slot));
         this.clearTileHintGlow(tileMesh);
-        this.setInteractableEnabled(`azulejo_tile_${tileId}`, true);
+        this.setInteractableEnabled(`azulejo_tile_${tileId}`, !p.azulejoSolved);
       }
     }
 
-    this.palace.secretBookcasePivot.rotation.y = this.bookcaseClosedRotY;
-    this.palace.secretBookcaseCollider.active = true;
-    this.setInteractableEnabled(INTERACTABLE_IDS.SECRET_BOOKCASE, true);
+    this.palace.secretBookcasePivot.rotation.y =
+      this.bookcaseClosedRotY + (p.secretBookcaseOpen ? -1.62 : 0);
+    this.palace.secretBookcaseCollider.active = !p.secretBookcaseOpen;
+    this.setInteractableEnabled(INTERACTABLE_IDS.SECRET_BOOKCASE, !p.secretBookcaseOpen);
 
-    this.palace.escapeDoorPivot.rotation.y = this.escapeDoorClosedRotY;
-    this.palace.escapeDoorCollider.active = true;
-    this.setInteractableEnabled(INTERACTABLE_IDS.ESCAPE_DOOR, true);
+    this.palace.escapeDoorPivot.rotation.y =
+      this.escapeDoorClosedRotY + (p.escapeDoorUnlocked ? 1.65 : 0);
+    this.palace.escapeDoorCollider.active = !p.escapeDoorUnlocked;
+    this.setInteractableEnabled(INTERACTABLE_IDS.ESCAPE_DOOR, !p.escapeDoorUnlocked);
 
-    this.palace.keyholeWaxPlugMesh.visible = false;
+    this.palace.keyholeWaxPlugMesh.visible = p.keyholeWaxSealed;
     const keyholeCfg = this.palace.interactables.get(INTERACTABLE_IDS.BIBLIOTECA_KEYHOLE);
     if (keyholeCfg) {
       keyholeCfg.enabled = true;
-      keyholeCfg.dynamicLabel = undefined;
+      keyholeCfg.dynamicLabel = p.keyholeWaxSealed
+        ? getBilingual('interact.biblioteca_keyhole_sealed')
+        : undefined;
     }
 
-    this.palace.hearthMigasMesh.visible = false;
-    this.palace.hearthWardIIIMesh.visible = false;
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_III, false);
+    this.palace.hearthMigasMesh.visible = p.migasPlacedOnHearth;
+    const showWardIII = p.wardIIISpawned && !p.wardIIICollected && !p.wardsSocketed[2];
+    this.palace.hearthWardIIIMesh.visible = showWardIII;
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_III, showWardIII);
 
-    this.palace.bibliotecaDrapes.leftPanel.position.x = this.bibDrapeLeftBaseX;
-    this.palace.bibliotecaDrapes.rightPanel.position.x = this.bibDrapeRightBaseX;
-    this.palace.bibliotecaDrapes.leftPanel.scale.x = this.bibDrapeBaseScaleX;
-    this.palace.bibliotecaDrapes.rightPanel.scale.x = this.bibDrapeBaseScaleX;
-    this.palace.bibliotecaDrapes.moonlightShaft.visible = true;
+    this.animateDrapeRig(
+      this.palace.bibliotecaDrapes,
+      p.bibliotecaDrapesClosed,
+      this.bibDrapeLeftBaseX,
+      this.bibDrapeRightBaseX,
+      this.bibDrapeBaseScaleX,
+      1.0
+    );
+    this.animateDrapeRig(
+      this.palace.gabineteDrapes,
+      p.gabineteDrapesClosed,
+      this.gabDrapeLeftBaseX,
+      this.gabDrapeRightBaseX,
+      this.gabDrapeBaseScaleX,
+      1.0
+    );
 
-    this.palace.gabineteDrapes.leftPanel.position.x = this.gabDrapeLeftBaseX;
-    this.palace.gabineteDrapes.rightPanel.position.x = this.gabDrapeRightBaseX;
-    this.palace.gabineteDrapes.leftPanel.scale.x = this.gabDrapeBaseScaleX;
-    this.palace.gabineteDrapes.rightPanel.scale.x = this.gabDrapeBaseScaleX;
-    this.palace.gabineteDrapes.moonlightShaft.visible = true;
+    // ---- Milestone 2 sync ----
+    this.palace.saguaoAdegaDoorPivot.rotation.y =
+      this.adegaDoorClosedRotY + (p.adegaDoorUnlocked ? -1.55 : 0);
+    this.palace.saguaoAdegaDoorCollider.active = !p.adegaDoorUnlocked;
+    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_ADEGA_DOOR, !p.adegaDoorUnlocked);
 
-    // ---- Milestone 2 resets ----
-    // Saguão
-    this.palace.saguaoAdegaDoorPivot.rotation.y = this.adegaDoorClosedRotY;
-    this.palace.saguaoAdegaDoorCollider.active = true;
-    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_ADEGA_DOOR, true);
-
-    this.palace.saguaoPortaoLeftPivot.rotation.y = this.portaoLeftClosedRotY;
-    this.palace.saguaoPortaoRightPivot.rotation.y = this.portaoRightClosedRotY;
-    this.palace.saguaoPortaoCollider.active = true;
-    this.palace.saguaoMistBarrier.visible = true;
-    this.palace.saguaoDawnBeam.visible = false;
+    const gateAngle = p.portaoUnbarred ? 0.26 : 0;
+    this.palace.saguaoPortaoLeftPivot.rotation.y = this.portaoLeftClosedRotY + gateAngle;
+    this.palace.saguaoPortaoRightPivot.rotation.y = this.portaoRightClosedRotY - gateAngle;
+    this.palace.saguaoPortaoCollider.active = !p.portaoUnbarred;
+    this.palace.saguaoMistBarrier.visible = !p.portaoUnbarred;
+    this.palace.saguaoDawnBeam.visible = p.portaoUnbarred;
     this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_PORTAO_NOBRE, true);
 
-    for (let i = 0; i < 3; i++) {
-      this.palace.saguaoWardSockets[i].visible = false;
+    const pedestalIds = [
+      INTERACTABLE_IDS.SAGUAO_PEDESTAL_1,
+      INTERACTABLE_IDS.SAGUAO_PEDESTAL_2,
+      INTERACTABLE_IDS.SAGUAO_PEDESTAL_3,
+      INTERACTABLE_IDS.SAGUAO_PEDESTAL_4,
+      INTERACTABLE_IDS.SAGUAO_PEDESTAL_5,
+    ];
+    for (let i = 0; i < 5; i++) {
+      const socketed = Boolean(p.wardsSocketed[i]);
+      if (this.palace.saguaoWardSockets[i]) {
+        this.palace.saguaoWardSockets[i].visible = socketed;
+      }
+      this.setInteractableEnabled(pedestalIds[i], !socketed);
     }
-    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_PEDESTAL_1, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_PEDESTAL_2, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_PEDESTAL_3, true);
 
-    this.palace.relogioCompartmentPivot.rotation.y = this.relogioCompartmentClosedRotY;
-    this.applyRelogioHands(0, 1);
+    this.palace.relogioCompartmentPivot.rotation.y =
+      this.relogioCompartmentClosedRotY + (p.relogioSolved ? -1.5 : 0);
+    this.applyRelogioHands(p.relogioStep, 1.0);
     this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_RELOGIO, true);
     this.refreshRelogioLabel();
 
-    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_SINO_NICHE, true);
+    const showSino = !p.sinoCollected && !inv.has(ITEM_IDS.SINO_SAO_JORGE);
     const sinoProp = this.palace.worldProps.get(INTERACTABLE_IDS.SAGUAO_SINO_NICHE);
-    if (sinoProp) sinoProp.visible = true;
+    if (sinoProp) sinoProp.visible = showSino;
+    this.setInteractableEnabled(INTERACTABLE_IDS.SAGUAO_SINO_NICHE, showSino);
 
-    // Salão de Baile
-    this.palace.pianoCompartmentPivot.rotation.x = this.pianoCompartmentClosedRotX;
-    this.palace.pianoChaveAdegaMesh.visible = false;
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_CHAVE_ADEGA, false);
+    this.palace.pianoCompartmentPivot.rotation.x =
+      this.pianoCompartmentClosedRotX + (p.pianoSolved ? -1.2 : 0);
+    const showChaveAdega =
+      p.pianoSolved && !inv.has(ITEM_IDS.CHAVE_ADEGA) && !p.adegaDoorUnlocked;
+    this.palace.pianoChaveAdegaMesh.visible = showChaveAdega;
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_CHAVE_ADEGA, showChaveAdega);
     for (let i = 0; i < this.palace.pianoKeys.length; i++) {
       this.palace.pianoKeys[i].position.y = this.pianoKeyBaseY[i];
       this.setInteractableEnabled(`piano_key_${i}`, true);
     }
 
-    this.palace.salaoWindowDrapes.leftPanel.position.x = this.salaoDrapeLeftBaseX;
-    this.palace.salaoWindowDrapes.rightPanel.position.x = this.salaoDrapeRightBaseX;
-    this.palace.salaoWindowDrapes.leftPanel.scale.x = this.salaoDrapeBaseScaleX;
-    this.palace.salaoWindowDrapes.rightPanel.scale.x = this.salaoDrapeBaseScaleX;
-    this.palace.salaoWindowDrapes.moonlightShaft.visible = true;
-
-    this.palace.salaoMirror1Drape.position.copy(this.mirror1DrapeBasePos);
-    this.palace.salaoMirror1Drape.scale.x = this.mirror1DrapeBaseScaleX;
-    this.palace.salaoMirror2Drape.position.copy(this.mirror2DrapeBasePos);
-    this.palace.salaoMirror2Drape.scale.x = this.mirror2DrapeBaseScaleX;
+    this.animateDrapeRig(
+      this.palace.salaoWindowDrapes,
+      p.salaoWindowDrapesClosed,
+      this.salaoDrapeLeftBaseX,
+      this.salaoDrapeRightBaseX,
+      this.salaoDrapeBaseScaleX,
+      1.0
+    );
+    this.animateMirrorDrape(
+      this.palace.salaoMirror1Drape,
+      this.palace.salaoMirror1Surface,
+      p.mirrorsDraped[0],
+      this.mirror1DrapeBasePos.x,
+      this.mirror1DrapeBaseScaleX,
+      1.0
+    );
+    this.animateMirrorDrape(
+      this.palace.salaoMirror2Drape,
+      this.palace.salaoMirror2Surface,
+      p.mirrorsDraped[1],
+      this.mirror2DrapeBasePos.x,
+      this.mirror2DrapeBaseScaleX,
+      1.0
+    );
     this.setInteractableEnabled(INTERACTABLE_IDS.SALAO_MIRROR_1, true);
     this.setInteractableEnabled(INTERACTABLE_IDS.SALAO_MIRROR_2, true);
     this.setInteractableEnabled(INTERACTABLE_IDS.SALAO_MIRROR_DRAPE_1, true);
     this.setInteractableEnabled(INTERACTABLE_IDS.SALAO_MIRROR_DRAPE_2, true);
     this.setInteractableEnabled(INTERACTABLE_IDS.SALAO_WINDOW_DRAPES, true);
 
-    // Adega
-    this.palace.adegaOpticalMirrorPivot.rotation.y = Math.PI / 4; // step 0 -> +pi/4; step 2 -> -pi/4 aligned!
-    this.palace.adegaMirrorBeam.visible = true;
-    this.palace.adegaPikePivot.position.copy(this.adegaPikeBasePos);
-    this.palace.adegaPikeLeverPivot.rotation.x = this.adegaPikeLeverBaseRotX;
-    this.palace.adegaWardIMesh.visible = false;
-    this.setInteractableEnabled(INTERACTABLE_IDS.ADEGA_OPTICAL_MIRROR, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.ADEGA_PIKE_LEVER, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_I, false);
+    this.palace.adegaOpticalMirrorPivot.rotation.y = (1 - p.adegaMirrorStep) * (Math.PI / 4);
+    this.palace.adegaMirrorBeam.visible = !p.cocaBanished;
+    this.palace.adegaPikePivot.position.set(
+      this.adegaPikeBasePos.x,
+      this.adegaPikeBasePos.y,
+      this.adegaPikeBasePos.z + (p.adegaPikeFired ? -1.9 : 0)
+    );
+    this.palace.adegaPikeLeverPivot.rotation.x = p.adegaPikeFired
+      ? -0.55
+      : this.adegaPikeLeverBaseRotX;
+    const showWardI = p.wardISpawned && !p.wardICollected && !p.wardsSocketed[0];
+    this.palace.adegaWardIMesh.visible = showWardI;
+    this.setInteractableEnabled(INTERACTABLE_IDS.ADEGA_OPTICAL_MIRROR, !p.cocaBanished);
+    this.setInteractableEnabled(INTERACTABLE_IDS.ADEGA_PIKE_LEVER, !p.cocaBanished);
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_I, showWardI);
 
-    // Cisterna
-    this.palace.cisternaWaterMesh.position.y = this.palace.cisternaWaterInitialY;
-    this.palace.cisternaOfferingPenteMesh.visible = false;
-    this.palace.cisternaOfferingAlecrimMesh.visible = false;
-    this.palace.cisternaWardIIMesh.visible = false;
+    this.palace.cisternaWaterMesh.position.y =
+      this.palace.cisternaWaterInitialY - (p.mouraAppeased ? 0.34 : 0);
+    this.palace.cisternaOfferingPenteMesh.visible = p.mouraAppeased;
+    this.palace.cisternaOfferingAlecrimMesh.visible = p.mouraAppeased;
+    const showWardII = p.wardIISpawned && !p.wardIICollected && !p.wardsSocketed[1];
+    this.palace.cisternaWardIIMesh.visible = showWardII;
     this.setInteractableEnabled(INTERACTABLE_IDS.CISTERNA_OFFERING_LIP, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.CISTERNA_OURO_FALSO, true);
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_II, false);
+    this.setInteractableEnabled(INTERACTABLE_IDS.CISTERNA_OURO_FALSO, !p.mouraAppeased);
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_II, showWardII);
 
-    // Restore standard world pickups (M1 + M2)
-    const standardPickups: string[] = [
-      INTERACTABLE_IDS.PROP_LETTER_VASCONCELOS,
-      INTERACTABLE_IDS.PROP_POCKET_WATCH,
-      INTERACTABLE_IDS.PROP_DAGUERREOTIPO,
-      INTERACTABLE_IDS.PROP_SAL_GROSSO,
-      INTERACTABLE_IDS.PROP_PIRES_VISTA_ALEGRE,
-      INTERACTABLE_IDS.PROP_SIGNO_SAIMAO,
-      INTERACTABLE_IDS.PROP_OURO_FALSO,
-      INTERACTABLE_IDS.PROP_PARTITURA_MODINHA,
-      INTERACTABLE_IDS.PROP_ALECRIM,
-    ];
-    for (const id of standardPickups) {
-      const propObj = this.palace.worldProps.get(id);
-      if (propObj) propObj.visible = true;
-      this.setInteractableEnabled(id, true);
+    // ---- Milestone 3 sync ----
+    // Capela & Cripta
+    this.palace.capelaDoorPivot.rotation.y =
+      this.capelaDoorClosedRotY + (p.capelaDoorOpen ? -1.55 : 0);
+    this.palace.capelaDoorCollider.active = !p.capelaDoorOpen;
+    this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_DOOR, !p.capelaDoorOpen);
+
+    this.palace.capelaBrazierFlameMesh.visible = p.capelaBrazierLit;
+    this.palace.capelaBrazierLight.intensity = p.capelaBrazierLit ? 2.4 : 0;
+    this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_BRAZIER, !p.capelaBrazierLit);
+
+    this.palace.capelaBellRopePivot.position.y = this.capelaBellRopeBaseY;
+    this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_BELL_ROPE, !p.procissaoAbsolved);
+
+    this.palace.capelaReliquaryLidPivot.rotation.x =
+      this.capelaReliquaryClosedRotX + (p.procissaoAbsolved ? -1.35 : 0);
+    const showWardV = p.wardVSpawned && !p.wardVCollected && !p.wardsSocketed[4];
+    this.palace.capelaWardVMesh.visible = showWardV;
+    this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_RELIQUARY, !p.wardVCollected);
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_V, showWardV);
+
+    // Aposentos & Torreão
+    this.palace.aposentosDoorPivot.rotation.y =
+      this.aposentosDoorClosedRotY + (p.aposentosDoorOpen ? -1.55 : 0);
+    this.palace.aposentosDoorCollider.active = !p.aposentosDoorOpen;
+    this.setInteractableEnabled(INTERACTABLE_IDS.APOSENTOS_DOOR, !p.aposentosDoorOpen);
+
+    this.animateDrapeRig(
+      this.palace.aposentosDrapes,
+      p.aposentosDrapesClosed,
+      this.aposDrapeLeftBaseX,
+      this.aposDrapeRightBaseX,
+      this.aposDrapeBaseScaleX,
+      1.0
+    );
+    this.setInteractableEnabled(INTERACTABLE_IDS.APOSENTOS_DRAPES, true);
+
+    this.palace.aposentosHearthFireMesh.visible = true;
+    this.palace.aposentosHearthLight.intensity = p.lobisomemResolved ? 2.3 : 1.5;
+    this.setInteractableEnabled(INTERACTABLE_IDS.APOSENTOS_HEARTH, true);
+
+    const showWardIV = p.wardIVSpawned && !p.wardIVCollected && !p.wardsSocketed[3];
+    this.palace.aposentosWardIVMesh.visible = showWardIV;
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_IV, showWardIV);
+
+    this.palace.torreaoGoldenBeam.visible = p.masterArmillaryAligned;
+    this.setInteractableEnabled(INTERACTABLE_IDS.TORREAO_MASTER_ARMILLARY, true);
+
+    // Standard world pickups visibility & enable state
+    const pickupVisibility: Record<string, boolean> = {
+      [INTERACTABLE_IDS.PROP_LETTER_VASCONCELOS]: !inv.has(ITEM_IDS.LETTER_VASCONCELOS) && !codex.has('letter_vasconcelos'),
+      [INTERACTABLE_IDS.PROP_POCKET_WATCH]: !inv.has(ITEM_IDS.POCKET_WATCH) && !p.pocketWatchOpened,
+      [INTERACTABLE_IDS.PROP_DAGUERREOTIPO]: !inv.has(ITEM_IDS.DAGUERREOTIPO) && !p.daguerreotipoDecoded,
+      [INTERACTABLE_IDS.PROP_SAL_GROSSO]: !inv.has(ITEM_IDS.SAL_GROSSO),
+      [INTERACTABLE_IDS.PROP_PIRES_VISTA_ALEGRE]:
+        !inv.has(ITEM_IDS.PIRES_VISTA_ALEGRE) && !inv.has(ITEM_IDS.MIGAS) && !p.migasPlacedOnHearth,
+      [INTERACTABLE_IDS.PROP_SIGNO_SAIMAO]: !inv.has(ITEM_IDS.SIGNO_SAIMAO),
+      [INTERACTABLE_IDS.PROP_OURO_FALSO]: !p.ouroFalsoRejected,
+      [INTERACTABLE_IDS.PROP_PARTITURA_MODINHA]:
+        !inv.has(ITEM_IDS.PARTITURA_MODINHA) && !p.pianoSolved,
+      [INTERACTABLE_IDS.PROP_ALECRIM]:
+        !inv.has(ITEM_IDS.ALECRIM) && !(p.mouraAppeased && (p.capelaBrazierLit || inv.has(ITEM_IDS.FEIXE_PURIFICACAO))),
+      [INTERACTABLE_IDS.CRIPTA_CONFESSION]: !inv.has(ITEM_IDS.CONFISSAO_BALTAZAR) && !codex.has('confissao_baltazar'),
+      [INTERACTABLE_IDS.CRIPTA_INCENSO]:
+        !inv.has(ITEM_IDS.INCENSO_CAPELA) && !inv.has(ITEM_IDS.FEIXE_PURIFICACAO) && !p.capelaBrazierLit,
+      [INTERACTABLE_IDS.APOSENTOS_DIARY]: !inv.has(ITEM_IDS.DIARIO_AFONSO) && !codex.has('diario_afonso'),
+      [INTERACTABLE_IDS.APOSENTOS_LANCET]: !inv.has(ITEM_IDS.LANCETA_PRATA) && !p.lobisomemResolved,
+      [INTERACTABLE_IDS.TORREAO_CASACA]:
+        !inv.has(ITEM_IDS.CASACA_VELUDO) && !inv.has(ITEM_IDS.CASACA_INVERTIDA) && !p.casacaInverted && !p.lobisomemResolved,
+    };
+
+    for (const [propId, shouldShow] of Object.entries(pickupVisibility)) {
+      const propObj = this.palace.worldProps.get(propId);
+      if (propObj) propObj.visible = shouldShow;
+      this.setInteractableEnabled(propId, shouldShow);
     }
 
+    const showPaoVinho =
+      !inv.has(ITEM_IDS.PAO_VINHO) && !inv.has(ITEM_IDS.MIGAS) && !p.migasPlacedOnHearth;
     const paoVinhoObj = this.palace.worldProps.get(INTERACTABLE_IDS.PROP_PAO_VINHO);
-    if (paoVinhoObj) paoVinhoObj.visible = true;
-    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_PAO_VINHO, p.vitrineUnlocked);
+    if (paoVinhoObj) paoVinhoObj.visible = showPaoVinho;
+    this.setInteractableEnabled(INTERACTABLE_IDS.PROP_PAO_VINHO, showPaoVinho && p.vitrineUnlocked);
   }
 
   update(dt: number): void {
@@ -428,7 +579,6 @@ export class PuzzleController {
     }
 
     // ---- Milestone 2 animations ----
-    // 1. Saguão Relógio de Caixa Alta hands & pendulum compartment
     this.applyRelogioHands(p.relogioStep, smooth);
     const targetRelogioDoor = this.relogioCompartmentClosedRotY + (p.relogioSolved ? -1.5 : 0);
     this.palace.relogioCompartmentPivot.rotation.y = THREE.MathUtils.lerp(
@@ -437,7 +587,6 @@ export class PuzzleController {
       smooth
     );
 
-    // 2. Saguão Adega cellar gate swing
     const targetAdegaRot = this.adegaDoorClosedRotY + (p.adegaDoorUnlocked ? -1.55 : 0);
     this.palace.saguaoAdegaDoorPivot.rotation.y = THREE.MathUtils.lerp(
       this.palace.saguaoAdegaDoorPivot.rotation.y,
@@ -445,12 +594,10 @@ export class PuzzleController {
       slowSmooth
     );
 
-    // 3. Saguão Signo-Saimão medallion glow, solstice mist shatter, dawn beam & Portão Nobre gates
-    const socketCount =
-      (p.wardsSocketed[0] ? 1 : 0) + (p.wardsSocketed[1] ? 1 : 0) + (p.wardsSocketed[2] ? 1 : 0);
+    const socketCount = p.wardsSocketed.filter(Boolean).length;
     const medMat = this.palace.saguaoSignoMedallion.material;
     if (medMat instanceof THREE.MeshStandardMaterial || medMat instanceof THREE.MeshPhysicalMaterial) {
-      const targetGlow = 0.22 + socketCount * 0.48 + (p.portaoUnbarred ? 0.35 : 0);
+      const targetGlow = 0.22 + socketCount * 0.34 + (p.portaoUnbarred ? 0.45 : 0);
       medMat.emissiveIntensity = THREE.MathUtils.lerp(medMat.emissiveIntensity, targetGlow, smooth);
     }
 
@@ -470,7 +617,6 @@ export class PuzzleController {
       dawnMat.opacity = THREE.MathUtils.lerp(dawnMat.opacity, targetDawnOp, slowSmooth);
     }
 
-    // Left gate rotates +Y, Right gate rotates -Y outward cleanly into the dawn!
     const gateAngle = this.portaoOpenedFinal ? 1.35 : p.portaoUnbarred ? 0.26 : 0;
     this.palace.saguaoPortaoLeftPivot.rotation.y = THREE.MathUtils.lerp(
       this.palace.saguaoPortaoLeftPivot.rotation.y,
@@ -483,7 +629,6 @@ export class PuzzleController {
       slowSmooth
     );
 
-    // 4. Salão de Baile: Erard Piano keys & soundboard lid + window & Tremó mirror drapes
     for (let i = 0; i < this.palace.pianoKeys.length; i++) {
       if (this.pianoKeyTimers[i] > 0) {
         this.pianoKeyTimers[i] = Math.max(0, this.pianoKeyTimers[i] - dt);
@@ -512,7 +657,6 @@ export class PuzzleController {
       smooth
     );
 
-    // Tremó Mirror drapes slide & expand smoothly from gathered (-0.82, scale 0.28) to closed (0, scale 1.0)
     this.animateMirrorDrape(
       this.palace.salaoMirror1Drape,
       this.palace.salaoMirror1Surface,
@@ -530,7 +674,6 @@ export class PuzzleController {
       smooth
     );
 
-    // 5. Adega Optical Mirror rotation (step 0 = +pi/4, step 2 = -pi/4 dead-on through cocaPikeZone!)
     const targetMirrorYaw = (1 - p.adegaMirrorStep) * (Math.PI / 4);
     this.palace.adegaOpticalMirrorPivot.rotation.y = THREE.MathUtils.lerp(
       this.palace.adegaOpticalMirrorPivot.rotation.y,
@@ -544,7 +687,6 @@ export class PuzzleController {
       beamMat.opacity = THREE.MathUtils.lerp(beamMat.opacity, targetBeamOp, smooth);
     }
 
-    // Lever pulls around local X (+0.35 -> -0.55)
     const targetLeverRot = p.adegaPikeFired ? -0.55 : this.adegaPikeLeverBaseRotX;
     this.palace.adegaPikeLeverPivot.rotation.x = THREE.MathUtils.lerp(
       this.palace.adegaPikeLeverPivot.rotation.x,
@@ -552,7 +694,6 @@ export class PuzzleController {
       smooth
     );
 
-    // Spring-loaded Lança de São Jorge thrusts along local -Z (0 -> -1.9) straight through cocaPikeZone!
     const targetPikeZ = this.adegaPikeBasePos.z + (p.adegaPikeFired ? -1.9 : 0);
     this.palace.adegaPikePivot.position.z = THREE.MathUtils.lerp(
       this.palace.adegaPikePivot.position.z,
@@ -560,7 +701,6 @@ export class PuzzleController {
       Math.min(1, dt * 14)
     );
 
-    // 6. Cisterna peaceful water drain after O Desencantamento (-3.28 -> -3.62)
     const targetWaterY = this.palace.cisternaWaterInitialY - (p.mouraAppeased ? 0.34 : 0);
     this.palace.cisternaWaterMesh.position.y = THREE.MathUtils.lerp(
       this.palace.cisternaWaterMesh.position.y,
@@ -568,7 +708,72 @@ export class PuzzleController {
       Math.min(1, dt * 1.1)
     );
 
-    // 7. Victory transition after opening Portão Nobre
+    // ---- Milestone 3 animations ----
+    const targetCapelaDoor = this.capelaDoorClosedRotY + (p.capelaDoorOpen ? -1.55 : 0);
+    this.palace.capelaDoorPivot.rotation.y = THREE.MathUtils.lerp(
+      this.palace.capelaDoorPivot.rotation.y,
+      targetCapelaDoor,
+      slowSmooth
+    );
+
+    // Capela brazier flame pulse
+    this.palace.capelaBrazierFlameMesh.visible = p.capelaBrazierLit;
+    if (p.capelaBrazierLit) {
+      const reduced = state.settings.reducedFlicker;
+      const fPulse = reduced ? 1.0 : 0.92 + Math.sin(this.animClock * 9.5) * 0.14;
+      this.palace.capelaBrazierFlameMesh.scale.set(fPulse, 0.9 + Math.cos(this.animClock * 8) * 0.18, fPulse);
+      this.palace.capelaBrazierLight.intensity = reduced
+        ? 2.2
+        : 2.1 + Math.sin(this.animClock * 11) * 0.35;
+    } else {
+      this.palace.capelaBrazierLight.intensity = 0;
+    }
+
+    // Capela bell rope pull bounce
+    if (this.bellRopePullTimer > 0) {
+      this.bellRopePullTimer = Math.max(0, this.bellRopePullTimer - dt);
+    }
+    const ropeOffset = this.bellRopePullTimer > 0 ? -0.22 : 0;
+    this.palace.capelaBellRopePivot.position.y = THREE.MathUtils.lerp(
+      this.palace.capelaBellRopePivot.position.y,
+      this.capelaBellRopeBaseY + ropeOffset,
+      Math.min(1, dt * 14)
+    );
+
+    // Capela Reliquary lid swing
+    const targetReliqLid = this.capelaReliquaryClosedRotX + (p.procissaoAbsolved ? -1.35 : 0);
+    this.palace.capelaReliquaryLidPivot.rotation.x = THREE.MathUtils.lerp(
+      this.palace.capelaReliquaryLidPivot.rotation.x,
+      targetReliqLid,
+      slowSmooth
+    );
+
+    // Aposentos (Sala Verde) door & drapes
+    const targetAposDoor = this.aposentosDoorClosedRotY + (p.aposentosDoorOpen ? -1.55 : 0);
+    this.palace.aposentosDoorPivot.rotation.y = THREE.MathUtils.lerp(
+      this.palace.aposentosDoorPivot.rotation.y,
+      targetAposDoor,
+      slowSmooth
+    );
+
+    this.animateDrapeRig(
+      this.palace.aposentosDrapes,
+      p.aposentosDrapesClosed,
+      this.aposDrapeLeftBaseX,
+      this.aposDrapeRightBaseX,
+      this.aposDrapeBaseScaleX,
+      smooth
+    );
+
+    // Torreão Master Armillary Sphere slow celestial rotation & golden solstice beam
+    const armSpeed = p.masterArmillaryAligned ? 0.95 : 0.18;
+    const rings = this.palace.torreaoMasterArmillaryRings;
+    if (rings[0]) rings[0].rotation.y += dt * armSpeed;
+    if (rings[1]) rings[1].rotation.x += dt * armSpeed * 0.72;
+    if (rings[2]) rings[2].rotation.z += dt * armSpeed * 0.55;
+    this.palace.torreaoGoldenBeam.visible = p.masterArmillaryAligned;
+
+    // Victory transition after opening Portão Nobre
     if (this.victoryCountdown !== null) {
       this.victoryCountdown -= dt;
       if (this.victoryCountdown <= 0) {
@@ -747,6 +952,12 @@ export class PuzzleController {
     }
 
     if (id === INTERACTABLE_IDS.BIBLIOTECA_HEARTH) {
+      // Allow burning Dom Afonso's inverted Casaca here too!
+      if (store.hasItem(ITEM_IDS.CASACA_INVERTIDA) && !p.lobisomemResolved) {
+        this.burnInvertedCasaca();
+        return;
+      }
+
       if (p.migasPlacedOnHearth) {
         if (p.wardIIISpawned && !p.wardIIICollected) {
           this.handleInteract(INTERACTABLE_IDS.PROP_WARD_III);
@@ -778,7 +989,6 @@ export class PuzzleController {
       return;
     }
 
-    // Bridge to Milestone 2: Ward III opens Escada de Serviço -> Saguão (and is KEPT for Signo-Saimão!)
     if (id === INTERACTABLE_IDS.ESCAPE_DOOR) {
       if (p.escapeDoorUnlocked) return;
       if (store.hasItem(ITEM_IDS.WARD_III) || p.wardsSocketed[2]) {
@@ -796,8 +1006,6 @@ export class PuzzleController {
     }
 
     // ==================== MILESTONE 2 INTERACTIONS ====================
-
-    // --- Saguão: Sino de São Jorge Vestry Niche ---
     if (id === INTERACTABLE_IDS.SAGUAO_SINO_NICHE) {
       if (p.sinoCollected) return;
       store.addItem(ITEM_IDS.SINO_SAO_JORGE);
@@ -811,7 +1019,6 @@ export class PuzzleController {
       return;
     }
 
-    // --- Saguão: Relógio de Caixa Alta (Align to 00:00 St. John's Midnight) ---
     if (id === INTERACTABLE_IDS.SAGUAO_RELOGIO) {
       if (p.relogioSolved) {
         eventBus.emit('audio:clock_chime', { midnight: true });
@@ -838,7 +1045,6 @@ export class PuzzleController {
       return;
     }
 
-    // --- Saguão: Subsolo / Adega Iron Gate ---
     if (id === INTERACTABLE_IDS.SAGUAO_ADEGA_DOOR) {
       if (p.adegaDoorUnlocked) return;
       if (store.hasItem(ITEM_IDS.CHAVE_ADEGA)) {
@@ -854,7 +1060,6 @@ export class PuzzleController {
       return;
     }
 
-    // --- Salão de Baile: Erard Grand Piano Keys (Modinha Sequence) ---
     if (id.startsWith('piano_key_')) {
       const keyIdx = Number(id.replace('piano_key_', ''));
       if (Number.isNaN(keyIdx) || keyIdx < 0 || keyIdx >= 5) return;
@@ -892,7 +1097,6 @@ export class PuzzleController {
       return;
     }
 
-    // --- Salão de Baile: Window & Gilded Tremó Mirror Drapes ---
     if (id === INTERACTABLE_IDS.SALAO_WINDOW_DRAPES) {
       const closed = !p.salaoWindowDrapesClosed;
       store.updatePuzzles({ salaoWindowDrapesClosed: closed });
@@ -926,7 +1130,6 @@ export class PuzzleController {
       return;
     }
 
-    // --- Adega: Optical Mirror & Spring-Loaded Lança de São Jorge (Rito de Monção) ---
     if (id === INTERACTABLE_IDS.ADEGA_OPTICAL_MIRROR) {
       if (p.cocaBanished) return;
       if (p.adegaMirrorAligned) {
@@ -969,7 +1172,6 @@ export class PuzzleController {
       return;
     }
 
-    // --- Cisterna: Ouro Falso Trap & Marble Offering Lip (O Desencantamento) ---
     if (id === INTERACTABLE_IDS.CISTERNA_OURO_FALSO) {
       if (p.mouraAppeased) {
         store.pushToast(
@@ -998,7 +1200,10 @@ export class PuzzleController {
       const hasAlecrim = store.hasItem(ITEM_IDS.ALECRIM);
       if (hasPente && hasAlecrim) {
         store.removeItem(ITEM_IDS.PENTE_OURO);
-        store.removeItem(ITEM_IDS.ALECRIM);
+        // Anti-soft-lock safeguard: preserve Rosemary if player still needs it for Capela Feixe!
+        if (p.capelaBrazierLit || store.hasItem(ITEM_IDS.FEIXE_PURIFICACAO)) {
+          store.removeItem(ITEM_IDS.ALECRIM);
+        }
         store.updatePuzzles({
           mouraAppeased: true,
           wardIISpawned: true,
@@ -1018,50 +1223,215 @@ export class PuzzleController {
       return;
     }
 
-    // --- Saguão Finale: 3 Signo-Saimão Ward Pedestals ---
+    // ==================== MILESTONE 3 INTERACTIONS ====================
+
+    // --- Capela Privada Door, Brazier, Bell Rope & Reliquary ---
+    if (id === INTERACTABLE_IDS.CAPELA_DOOR) {
+      if (p.capelaDoorOpen) return;
+      store.updatePuzzles({ capelaDoorOpen: true });
+      this.palace.capelaDoorCollider.active = false;
+      this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_DOOR, false);
+      eventBus.emit('audio:unlock');
+      return;
+    }
+
+    if (id === INTERACTABLE_IDS.CAPELA_BRAZIER) {
+      if (p.capelaBrazierLit) return;
+      if (store.hasItem(ITEM_IDS.FEIXE_PURIFICACAO)) {
+        store.removeItem(ITEM_IDS.FEIXE_PURIFICACAO);
+        store.updatePuzzles({ capelaBrazierLit: true });
+        this.palace.capelaBrazierFlameMesh.visible = true;
+        this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_BRAZIER, false);
+        eventBus.emit('audio:hearth_burn');
+        eventBus.emit('audio:clue_discovered');
+        store.pushToast('toast.capela_brazier_lit', 'ward', 6400);
+      } else if (store.hasItem(ITEM_IDS.ALECRIM) && store.hasItem(ITEM_IDS.INCENSO_CAPELA)) {
+        store.pushToast(
+          {
+            pt: 'Abra o Inventário [I] e combine o Alecrim Fresco com o Incenso da Cripta para criar o Feixe de Purificação!',
+            en: 'Open Inventory [I] and combine Fresh Rosemary with Crypt Incense to craft the Purification Bundle!',
+          },
+          'clue',
+          5600
+        );
+      } else {
+        eventBus.emit('audio:locked_rattle');
+        store.pushToast('toast.capela_brazier_needs_feixe', 'info', 5600);
+      }
+      return;
+    }
+
+    if (id === INTERACTABLE_IDS.CAPELA_BELL_ROPE) {
+      this.bellRopePullTimer = 0.35;
+      if (p.procissaoAbsolved) {
+        eventBus.emit('audio:chapel_bell', { toll: 3 });
+        return;
+      }
+      if (!p.capelaBrazierLit) {
+        eventBus.emit('audio:chapel_bell', { toll: 1 });
+        store.pushToast('toast.capela_bell_needs_brazier', 'warning', 5400);
+        return;
+      }
+      const nextTolls = Math.min(3, p.capelaBellTolls + 1);
+      const absolved = nextTolls >= 3;
+      store.updatePuzzles({
+        capelaBellTolls: nextTolls,
+        procissaoAbsolved: absolved,
+        wardVSpawned: absolved || p.wardVSpawned,
+      });
+      eventBus.emit('audio:chapel_bell', { toll: nextTolls });
+      eventBus.emit('procissao:bell_tolled', { toll: nextTolls });
+
+      if (absolved) {
+        this.palace.capelaWardVMesh.visible = true;
+        this.setInteractableEnabled(INTERACTABLE_IDS.PROP_WARD_V, true);
+        this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_BELL_ROPE, false);
+        eventBus.emit('audio:unlock');
+        store.pushToast('toast.procissao_absolved', 'ward', 7800);
+      } else {
+        store.pushToast(
+          {
+            pt: `${getBilingual('toast.capela_bell_toll').pt} (${nextTolls}/3)`,
+            en: `${getBilingual('toast.capela_bell_toll').en} (${nextTolls}/3)`,
+          },
+          'clue',
+          4200
+        );
+      }
+      return;
+    }
+
+    if (id === INTERACTABLE_IDS.CAPELA_RELIQUARY) {
+      if (p.procissaoAbsolved) {
+        if (p.wardVSpawned && !p.wardVCollected) {
+          this.handleInteract(INTERACTABLE_IDS.PROP_WARD_V);
+        }
+        return;
+      }
+      eventBus.emit('audio:locked_rattle');
+      store.pushToast('toast.capela_brazier_needs_feixe', 'info', 5200);
+      return;
+    }
+
+    // --- Aposentos (Sala Verde) Door, Drapes & Hearth ---
+    if (id === INTERACTABLE_IDS.APOSENTOS_DOOR) {
+      if (p.aposentosDoorOpen) return;
+      store.updatePuzzles({ aposentosDoorOpen: true });
+      this.palace.aposentosDoorCollider.active = false;
+      this.setInteractableEnabled(INTERACTABLE_IDS.APOSENTOS_DOOR, false);
+      eventBus.emit('audio:unlock');
+      return;
+    }
+
+    if (id === INTERACTABLE_IDS.APOSENTOS_DRAPES) {
+      const closed = !p.aposentosDrapesClosed;
+      store.updatePuzzles({ aposentosDrapesClosed: closed });
+      eventBus.emit('audio:drapes', { closed });
+      store.pushToast(closed ? 'toast.drapes_closed' : 'toast.drapes_opened', 'info', 3600);
+      return;
+    }
+
+    if (id === INTERACTABLE_IDS.APOSENTOS_HEARTH) {
+      if (p.lobisomemResolved) {
+        if (p.wardIVSpawned && !p.wardIVCollected) {
+          this.handleInteract(INTERACTABLE_IDS.PROP_WARD_IV);
+        }
+        return;
+      }
+      if (store.hasItem(ITEM_IDS.CASACA_INVERTIDA)) {
+        this.burnInvertedCasaca();
+      } else if (store.hasItem(ITEM_IDS.CASACA_VELUDO)) {
+        store.pushToast(
+          {
+            pt: 'Abra o Inventário [I], inspecione a Casaca de Veludo em 3D e clique no ponto luminoso para a virar do avesso!',
+            en: 'Open Inventory [I], inspect the Velvet Coat in 3D, and click the glowing hotspot to turn it inside-out!',
+          },
+          'clue',
+          5800
+        );
+      } else {
+        store.pushToast('toast.aposentos_hearth_needs_casaca', 'info', 5400);
+      }
+      return;
+    }
+
+    // --- Torreão Master Brass Armillary Sphere ---
+    if (id === INTERACTABLE_IDS.TORREAO_MASTER_ARMILLARY) {
+      if (p.masterArmillaryAligned) {
+        eventBus.emit('audio:armillary_beam');
+        store.pushToast('toast.master_armillary_aligned', 'clue', 5200);
+        return;
+      }
+      // Allow aligning if player carries Ward IV OR already socketed Ward IV in the Saguão!
+      if (store.hasItem(ITEM_IDS.WARD_IV) || p.wardsSocketed[3]) {
+        store.updatePuzzles({ masterArmillaryAligned: true });
+        this.palace.torreaoGoldenBeam.visible = true;
+        eventBus.emit('audio:armillary_beam');
+        eventBus.emit('audio:clue_discovered');
+        const unbarredNow = this.checkAndUnbarPortao();
+        if (!unbarredNow) {
+          store.pushToast('toast.master_armillary_aligned', 'ward', 6800);
+        }
+      } else {
+        eventBus.emit('audio:locked_rattle');
+        store.pushToast('toast.master_armillary_needs_ward4', 'warning', 5600);
+      }
+      return;
+    }
+
+    // --- Saguão Finale: 5 Signo-Saimão Ward Pedestals (I..V) ---
     if (
       id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_1 ||
       id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_2 ||
-      id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_3
+      id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_3 ||
+      id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_4 ||
+      id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_5
     ) {
-      const idx =
-        id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_1
-          ? 0
-          : id === INTERACTABLE_IDS.SAGUAO_PEDESTAL_2
-            ? 1
-            : 2;
-      if (p.wardsSocketed[idx]) return;
+      const idx = Number(id.slice(-1)) - 1;
+      if (idx < 0 || idx > 4 || p.wardsSocketed[idx]) return;
 
-      const requiredWard: ItemId =
-        idx === 0 ? ITEM_IDS.WARD_I : idx === 1 ? ITEM_IDS.WARD_II : ITEM_IDS.WARD_III;
+      const wardMap: ItemId[] = [
+        ITEM_IDS.WARD_I,
+        ITEM_IDS.WARD_II,
+        ITEM_IDS.WARD_III,
+        ITEM_IDS.WARD_IV,
+        ITEM_IDS.WARD_V,
+      ];
+      const requiredWard = wardMap[idx];
 
       if (store.hasItem(requiredWard)) {
         store.removeItem(requiredWard);
-        const nextSocketed: [boolean, boolean, boolean] = [...p.wardsSocketed] as [
+        const nextSocketed = [...p.wardsSocketed] as [
+          boolean,
+          boolean,
           boolean,
           boolean,
           boolean,
         ];
         nextSocketed[idx] = true;
-        const count =
-          (nextSocketed[0] ? 1 : 0) + (nextSocketed[1] ? 1 : 0) + (nextSocketed[2] ? 1 : 0);
-        const allThree = count === 3;
+        const count = nextSocketed.filter(Boolean).length;
 
-        store.updatePuzzles({
-          wardsSocketed: nextSocketed,
-          portaoUnbarred: allThree || p.portaoUnbarred,
-        });
-        this.palace.saguaoWardSockets[idx].visible = true;
+        store.updatePuzzles({ wardsSocketed: nextSocketed });
+        if (this.palace.saguaoWardSockets[idx]) {
+          this.palace.saguaoWardSockets[idx].visible = true;
+        }
         this.setInteractableEnabled(id, false);
-
         eventBus.emit('audio:ward_socketed', { count });
 
-        if (allThree) {
-          this.palace.saguaoPortaoCollider.active = false;
-          eventBus.emit('audio:portao_unbar');
-          store.pushToast('toast.portao_unbarred', 'ward', 7800);
-        } else {
-          store.pushToast('toast.ward_socketed', 'ward', 5000);
+        const unbarredNow = this.checkAndUnbarPortao();
+        if (!unbarredNow) {
+          if (count === 5 && !gameStore.getState().puzzles.masterArmillaryAligned) {
+            store.pushToast(
+              {
+                pt: 'Todas as 5 Marcas encaixadas! Suba ao Torreão para alinhar a Esfera Armilar Mestre e disparar o feixe do solstício!',
+                en: 'All 5 Wards socketed! Ascend to the Torreão to align the Master Armillary Sphere and fire the solstice beam!',
+              },
+              'ward',
+              7200
+            );
+          } else {
+            store.pushToast('toast.ward_socketed', 'ward', 5000);
+          }
         }
       } else {
         eventBus.emit('audio:locked_rattle');
@@ -1090,6 +1460,29 @@ export class PuzzleController {
     this.handlePropPickup(id);
   }
 
+  private burnInvertedCasaca(): void {
+    const store = gameStore.getState();
+    store.removeItem(ITEM_IDS.CASACA_INVERTIDA);
+    eventBus.emit('audio:hearth_burn');
+    eventBus.emit('lobisomem:casaca_burned');
+  }
+
+  private checkAndUnbarPortao(): boolean {
+    const store = gameStore.getState();
+    const p = store.puzzles;
+    if (p.portaoUnbarred) return false;
+
+    const allFiveSocketed = p.wardsSocketed.every(Boolean);
+    if (allFiveSocketed && p.masterArmillaryAligned) {
+      store.updatePuzzles({ portaoUnbarred: true });
+      this.palace.saguaoPortaoCollider.active = false;
+      eventBus.emit('audio:portao_unbar');
+      store.pushToast('toast.portao_unbarred', 'ward', 8000);
+      return true;
+    }
+    return false;
+  }
+
   handleQuickSlot(itemId: ItemId, playerPos: THREE.Vector3): void {
     const store = gameStore.getState();
     if (!store.hasItem(itemId)) {
@@ -1108,6 +1501,43 @@ export class PuzzleController {
     if (itemId === ITEM_IDS.SINO_SAO_JORGE) {
       eventBus.emit('audio:bell_sao_jorge');
       eventBus.emit('coca:bell_rung', { position: playerPos.clone() });
+      return;
+    }
+
+    if (itemId === ITEM_IDS.LANCETA_PRATA) {
+      eventBus.emit('lobisomem:lancet_used', { position: playerPos.clone() });
+      return;
+    }
+
+    if (itemId === ITEM_IDS.SIGNO_SAIMAO) {
+      if (
+        !store.puzzles.procissaoAbsolved &&
+        (store.currentRoom === 'capela' ||
+          store.currentRoom === 'cripta' ||
+          store.currentRoom === 'saguao')
+      ) {
+        eventBus.emit('audio:ward_socketed', { count: 1 });
+        eventBus.emit('procissao:amulet_raised', { position: playerPos.clone() });
+        store.pushToast('toast.amulet_ward_active', 'ward', 5200);
+      } else {
+        store.openInspection(ITEM_IDS.SIGNO_SAIMAO);
+      }
+      return;
+    }
+
+    if (itemId === ITEM_IDS.FEIXE_PURIFICACAO) {
+      if (this.tryUseNearInteractable(INTERACTABLE_IDS.CAPELA_BRAZIER, playerPos, 4.4)) return;
+      store.pushToast('toast.capela_brazier_needs_feixe', 'clue', 4800);
+      return;
+    }
+
+    if (itemId === ITEM_IDS.CASACA_INVERTIDA) {
+      if (this.tryUseNearInteractable(INTERACTABLE_IDS.APOSENTOS_HEARTH, playerPos, 4.4)) return;
+      if (playerPos.distanceTo(this.palace.hearthPosition) <= 4.0) {
+        this.burnInvertedCasaca();
+        return;
+      }
+      store.pushToast('toast.casaca_inverted', 'clue', 4800);
       return;
     }
 
@@ -1144,44 +1574,21 @@ export class PuzzleController {
     }
 
     if (itemId === ITEM_IDS.ALECRIM) {
-      const lipCfg = this.palace.interactables.get(INTERACTABLE_IDS.CISTERNA_OFFERING_LIP);
-      if (lipCfg) {
-        lipCfg.object.getWorldPosition(this.tempVec);
-        if (playerPos.distanceTo(this.tempVec) <= 4.4) {
-          this.handleInteract(INTERACTABLE_IDS.CISTERNA_OFFERING_LIP);
-          return;
-        }
+      if (this.tryUseNearInteractable(INTERACTABLE_IDS.CISTERNA_OFFERING_LIP, playerPos, 4.4)) {
+        return;
       }
       store.pushToast('toast.cisterna_needs_items', 'clue', 5200);
       return;
     }
 
     if (itemId === ITEM_IDS.WARD_I) {
-      if (this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_1, playerPos, 4.2)) return;
-      store.pushToast(
-        {
-          pt: 'Encaixe a Marca I (Brinco da Coca) no Pedestal I do Signo-Saimão no Saguão.',
-          en: 'Socket Ward I (Earring of A Coca) into Pedestal I of the Signo-Saimão in the Saguão.',
-        },
-        'ward',
-        4600
-      );
+      this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_1, playerPos, 4.2);
       return;
     }
-
     if (itemId === ITEM_IDS.WARD_II) {
-      if (this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_2, playerPos, 4.2)) return;
-      store.pushToast(
-        {
-          pt: 'Encaixe a Marca II (Chave da Cisterna) no Pedestal II do Signo-Saimão no Saguão.',
-          en: 'Socket Ward II (Key of the Cistern) into Pedestal II of the Signo-Saimão in the Saguão.',
-        },
-        'ward',
-        4600
-      );
+      this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_2, playerPos, 4.2);
       return;
     }
-
     if (itemId === ITEM_IDS.WARD_III) {
       if (
         !store.puzzles.escapeDoorUnlocked &&
@@ -1189,27 +1596,18 @@ export class PuzzleController {
       ) {
         return;
       }
-      if (this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_3, playerPos, 4.2)) {
-        return;
-      }
-      store.pushToast(
-        store.puzzles.escapeDoorUnlocked
-          ? {
-              pt: 'Encaixe a Marca III no Pedestal III do Signo-Saimão no Saguão!',
-              en: 'Socket Ward III into Pedestal III of the Signo-Saimão in the Saguão!',
-            }
-          : {
-              pt: 'Use a Marca III na Porta da Escada de Serviço para aceder ao Saguão!',
-              en: 'Use Ward III on the Escada de Serviço door to enter the Grand Saguão!',
-            },
-        'ward',
-        4600
-      );
+      this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_3, playerPos, 4.2);
       return;
     }
-
-    if (itemId === ITEM_IDS.SIGNO_SAIMAO) {
-      store.openInspection(ITEM_IDS.SIGNO_SAIMAO);
+    if (itemId === ITEM_IDS.WARD_IV) {
+      if (this.tryUseNearInteractable(INTERACTABLE_IDS.TORREAO_MASTER_ARMILLARY, playerPos, 4.5)) {
+        return;
+      }
+      this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_4, playerPos, 4.2);
+      return;
+    }
+    if (itemId === ITEM_IDS.WARD_V) {
+      this.tryUseNearInteractable(INTERACTABLE_IDS.SAGUAO_PEDESTAL_5, playerPos, 4.2);
     }
   }
 
@@ -1247,6 +1645,7 @@ export class PuzzleController {
       string,
       { itemId: ItemId; inspectOnPickup?: boolean; isWard?: boolean; codexId?: string }
     > = {
+      // Milestone 1
       [INTERACTABLE_IDS.PROP_LETTER_VASCONCELOS]: {
         itemId: ITEM_IDS.LETTER_VASCONCELOS,
         inspectOnPickup: true,
@@ -1268,7 +1667,7 @@ export class PuzzleController {
       [INTERACTABLE_IDS.PROP_PENTE_OURO]: { itemId: ITEM_IDS.PENTE_OURO },
       [INTERACTABLE_IDS.PROP_SELO_CERA]: { itemId: ITEM_IDS.SELO_CERA },
       [INTERACTABLE_IDS.PROP_WARD_III]: { itemId: ITEM_IDS.WARD_III, isWard: true },
-      // Milestone 2 pickups
+      // Milestone 2
       [INTERACTABLE_IDS.PROP_PARTITURA_MODINHA]: {
         itemId: ITEM_IDS.PARTITURA_MODINHA,
         inspectOnPickup: true,
@@ -1278,6 +1677,25 @@ export class PuzzleController {
       [INTERACTABLE_IDS.PROP_CHAVE_ADEGA]: { itemId: ITEM_IDS.CHAVE_ADEGA },
       [INTERACTABLE_IDS.PROP_WARD_I]: { itemId: ITEM_IDS.WARD_I, isWard: true },
       [INTERACTABLE_IDS.PROP_WARD_II]: { itemId: ITEM_IDS.WARD_II, isWard: true },
+      // Milestone 3
+      [INTERACTABLE_IDS.CRIPTA_CONFESSION]: {
+        itemId: ITEM_IDS.CONFISSAO_BALTAZAR,
+        inspectOnPickup: true,
+        codexId: 'confissao_baltazar',
+      },
+      [INTERACTABLE_IDS.CRIPTA_INCENSO]: { itemId: ITEM_IDS.INCENSO_CAPELA },
+      [INTERACTABLE_IDS.APOSENTOS_DIARY]: {
+        itemId: ITEM_IDS.DIARIO_AFONSO,
+        inspectOnPickup: true,
+        codexId: 'diario_afonso',
+      },
+      [INTERACTABLE_IDS.APOSENTOS_LANCET]: { itemId: ITEM_IDS.LANCETA_PRATA },
+      [INTERACTABLE_IDS.TORREAO_CASACA]: {
+        itemId: ITEM_IDS.CASACA_VELUDO,
+        inspectOnPickup: true,
+      },
+      [INTERACTABLE_IDS.PROP_WARD_IV]: { itemId: ITEM_IDS.WARD_IV, isWard: true },
+      [INTERACTABLE_IDS.PROP_WARD_V]: { itemId: ITEM_IDS.WARD_V, isWard: true },
     };
 
     const entry = pickupMap[id];
@@ -1308,6 +1726,13 @@ export class PuzzleController {
     } else if (id === INTERACTABLE_IDS.PROP_WARD_II) {
       this.palace.cisternaWardIIMesh.visible = false;
       store.updatePuzzles({ wardIICollected: true });
+    } else if (id === INTERACTABLE_IDS.PROP_WARD_IV) {
+      this.palace.aposentosWardIVMesh.visible = false;
+      store.updatePuzzles({ wardIVCollected: true });
+    } else if (id === INTERACTABLE_IDS.PROP_WARD_V) {
+      this.palace.capelaWardVMesh.visible = false;
+      store.updatePuzzles({ wardVCollected: true });
+      this.setInteractableEnabled(INTERACTABLE_IDS.CAPELA_RELIQUARY, false);
     }
 
     this.setInteractableEnabled(id, false);
@@ -1513,7 +1938,6 @@ export class PuzzleController {
   }
 
   private applyRelogioHands(step: number, smooth: number): void {
-    // Steps: 0 -> 9:15 (+pi/2), 1 -> 10:30, 2 -> 11:45, 3 -> 12:00 (0 = Midnight!)
     const minuteAngles = [Math.PI * 0.5, Math.PI * 0.33, Math.PI * 0.16, 0];
     const hourAngles = [Math.PI * 0.5, Math.PI / 3, Math.PI / 6, 0];
     const idx = THREE.MathUtils.clamp(step, 0, 3);
@@ -1549,7 +1973,6 @@ export class PuzzleController {
     baseScaleX: number,
     smooth: number
   ): void {
-    // Gathered open at (position.x = -0.82, scale.x = 0.28) -> Draped closed at (position.x = 0, scale.x = 1.0)
     const targetPosX = draped ? 0 : basePosX;
     const targetScaleX = draped ? 1.0 : baseScaleX;
     drapeObj.position.x = THREE.MathUtils.lerp(drapeObj.position.x, targetPosX, smooth);

@@ -14,17 +14,24 @@ import {
   createAdegaOpticalMirror,
   createAdegaPikeMechanism,
   createAlecrimUrn,
+  createApothecaryChest,
+  createAposentosHearth,
   createArmillarySphere,
   createAzulejoBoard,
   createBookcase,
   createBotanicalShelf,
+  createCamaDeBilros,
   createCandelabra,
   createChandelier,
+  createChapelAltarAndReliquary,
+  createChapelBellRope,
   createContador,
+  createCryptSarcophagus,
   createErardGrandPiano,
   createGrandfatherClock,
   createLanternViewmodel,
   createLibraryTable,
+  createMasterArmillarySphere,
   createMusicStand,
   createRollingLadder,
   createSideTable,
@@ -155,7 +162,8 @@ function createMoonlitWindowAndDrapes(
   labelKey: string,
   interactables: Map<string, InteractableConfig>,
   liozMat: THREE.MeshStandardMaterial,
-  gildedMat: THREE.MeshStandardMaterial
+  gildedMat: THREE.MeshStandardMaterial,
+  velvetColorHex = 0x6e1822
 ): { group: THREE.Group; drapes: DrapesRig } {
   const group = new THREE.Group();
   const winW = 1.9;
@@ -199,7 +207,7 @@ function createMoonlitWindowAndDrapes(
   group.add(rod);
 
   const velvetMat = new THREE.MeshStandardMaterial({
-    color: 0x6e1822,
+    color: velvetColorHex,
     roughness: 0.92,
     metalness: 0.04,
   });
@@ -1163,18 +1171,69 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
   root.add(sagChandelier);
 
   // --- Saguão North Wall (z = 1.8) ---
-  // East of escape_door (x = 5.78..14.1, width = 8.32m) + upper lintel over escape_door
-  const sagNorthMain = createWallSegment(8.32, sagH, dadoH, textures, textures.damaskBlue, liozMat, gildedMat);
-  sagNorthMain.position.set(9.94, 0, 1.82);
+  // Openings: Escada de Serviço door (x = 4.42..5.78) + Capela Privada door (x = 8.4..10.2)
   const sagNorthWestStrip = createWallSegment(0.36, sagH, dadoH, textures, textures.damaskBlue, liozMat, gildedMat);
   sagNorthWestStrip.position.set(4.26, 0, 1.82);
+  const sagNorthMid = createWallSegment(2.62, sagH, dadoH, textures, textures.damaskBlue, liozMat, gildedMat);
+  sagNorthMid.position.set(7.09, 0, 1.82);
+  const sagNorthFarEast = createWallSegment(3.9, sagH, dadoH, textures, textures.damaskBlue, liozMat, gildedMat);
+  sagNorthFarEast.position.set(12.15, 0, 1.82);
   const sagNorthHeader = new THREE.Mesh(
     new THREE.BoxGeometry(1.42, sagH - 2.52, 0.2),
     makeDamaskMaterial(textures.damaskBlue, 1, 1.4)
   );
   sagNorthHeader.position.set(5.1, 2.52 + (sagH - 2.52) / 2, 1.84);
-  root.add(sagNorthMain, sagNorthWestStrip, sagNorthHeader);
-  addBoxCollider(colliders, 'sag_north_east', 5.76, 0, 1.65, 14.3, sagH, 2.04);
+  const sagCapelaHeader = new THREE.Mesh(
+    new THREE.BoxGeometry(1.88, sagH - 3.1, 0.24),
+    makeDamaskMaterial(textures.damaskBlue, 1.2, 1.2)
+  );
+  sagCapelaHeader.position.set(9.3, 3.1 + (sagH - 3.1) / 2, 1.82);
+  for (const cx of [8.38, 10.22]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.18, 0.34), liozMat);
+    jamb.position.set(cx, 1.59, 1.82);
+    root.add(jamb);
+  }
+  const capelaArchCrown = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.28, 0.38), liozMat);
+  capelaArchCrown.position.set(9.3, 3.14, 1.82);
+  root.add(sagNorthWestStrip, sagNorthMid, sagNorthFarEast, sagNorthHeader, sagCapelaHeader, capelaArchCrown);
+
+  addBoxCollider(colliders, 'sag_north_mid', 5.76, 0, 1.65, 8.42, sagH, 2.04);
+  addBoxCollider(colliders, 'sag_north_far_east', 10.18, 0, 1.65, 14.3, sagH, 2.04);
+
+  // Carved Pau-Santo Door into Capela Privada (x = 8.4..10.2, z = 1.8)
+  const capelaDoorPivot = new THREE.Group();
+  capelaDoorPivot.position.set(8.46, 0, 1.78);
+  const capDoorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.68, 2.98, 0.11), pauSantoMat);
+  capDoorLeaf.position.set(0.84, 1.49, 0);
+  const capDoorCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.14), gildedMat);
+  capDoorCrossV.position.set(0.84, 1.72, 0);
+  const capDoorCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.14), gildedMat);
+  capDoorCrossH.position.set(0.84, 1.86, 0);
+  const capDoorHandle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), gildedMat);
+  capDoorHandle.position.set(1.48, 1.12, 0.08);
+  capelaDoorPivot.add(capDoorLeaf, capDoorCrossV, capDoorCrossH, capDoorHandle);
+  root.add(capelaDoorPivot);
+
+  const capelaDoorCollider = addBoxCollider(
+    colliders,
+    'capela_door_blocker',
+    8.4,
+    0,
+    1.62,
+    10.2,
+    3.1,
+    2.04,
+    true
+  );
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CAPELA_DOOR,
+    labelKey: 'interact.capela_door',
+    verb: 'door',
+    maxDistance: 3.3,
+    object: capelaDoorPivot,
+    enabled: true,
+  });
 
   // --- Saguão East Wall (x = 14.1) with grand 3.0m portal to Salão de Baile (z = 5.3..8.3) ---
   const sagEastNorth = createWallSegment(3.5, sagH, dadoH, textures, textures.damaskBlue, liozMat, gildedMat);
@@ -1406,34 +1465,48 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
   saguaoDawnBeam.visible = false;
   root.add(saguaoDawnBeam);
 
-  // 3 Ward Pedestals arranged around Signo-Saimão (I: NW, II: NE, III: South)
+  // 5 Ward Pedestals arranged in a Signo-Saimão Pentagram around (9.1, 6.8) (radius 2.25m)
   const ped1 = createWardPedestal(1, textures, interactables);
-  ped1.group.position.set(7.24, 0, 5.72);
+  ped1.group.position.set(6.96, 0, 6.1);
   const ped2 = createWardPedestal(2, textures, interactables);
-  ped2.group.position.set(10.96, 0, 5.72);
+  ped2.group.position.set(11.24, 0, 6.1);
   const ped3 = createWardPedestal(3, textures, interactables);
-  ped3.group.position.set(9.1, 0, 8.95);
-  root.add(ped1.group, ped2.group, ped3.group);
-  addBoxCollider(colliders, 'sag_ped_1', 6.88, 0, 5.36, 7.6, 1.3, 6.08);
-  addBoxCollider(colliders, 'sag_ped_2', 10.6, 0, 5.36, 11.32, 1.3, 6.08);
-  addBoxCollider(colliders, 'sag_ped_3', 8.74, 0, 8.59, 9.46, 1.3, 9.31);
+  ped3.group.position.set(10.42, 0, 8.62);
+  const ped4 = createWardPedestal(4, textures, interactables);
+  ped4.group.position.set(9.1, 0, 4.55);
+  const ped5 = createWardPedestal(5, textures, interactables);
+  ped5.group.position.set(7.78, 0, 8.62);
+  root.add(ped1.group, ped2.group, ped3.group, ped4.group, ped5.group);
+  addBoxCollider(colliders, 'sag_ped_1', 6.62, 0, 5.76, 7.3, 1.3, 6.44);
+  addBoxCollider(colliders, 'sag_ped_2', 10.9, 0, 5.76, 11.58, 1.3, 6.44);
+  addBoxCollider(colliders, 'sag_ped_3', 10.08, 0, 8.28, 10.76, 1.3, 8.96);
+  addBoxCollider(colliders, 'sag_ped_4', 8.76, 0, 4.21, 9.44, 1.3, 4.89);
+  addBoxCollider(colliders, 'sag_ped_5', 7.44, 0, 8.28, 8.12, 1.3, 8.96);
 
-  const saguaoWardSockets: [THREE.Object3D, THREE.Object3D, THREE.Object3D] = [
+  const saguaoWardSockets: [
+    THREE.Object3D,
+    THREE.Object3D,
+    THREE.Object3D,
+    THREE.Object3D,
+    THREE.Object3D,
+  ] = [
     ped1.socketedMesh,
     ped2.socketedMesh,
     ped3.socketedMesh,
+    ped4.socketedMesh,
+    ped5.socketedMesh,
   ];
 
   // --- Sino de São Jorge Vestry Niche & Relógio de Caixa Alta along North Wall ---
   const sinoNiche = createSinoNiche(textures, interactables, worldProps);
-  sinoNiche.group.position.set(7.35, 0, 2.26);
+  sinoNiche.group.position.set(7.15, 0, 2.26);
   root.add(sinoNiche.group);
-  addBoxCollider(colliders, 'sag_sino_niche', 6.84, 0, 1.88, 7.86, 2.25, 2.58);
+  addBoxCollider(colliders, 'sag_sino_niche', 6.64, 0, 1.88, 7.66, 2.25, 2.58);
 
   const relogio = createGrandfatherClock(textures, interactables);
-  relogio.group.position.set(10.85, 0, 2.28);
+  relogio.group.position.set(11.85, 0, 2.28);
   root.add(relogio.group);
-  addBoxCollider(colliders, 'sag_relogio', 10.38, 0, 1.88, 11.32, 3.05, 2.62);
+  addBoxCollider(colliders, 'sag_relogio', 11.38, 0, 1.88, 12.32, 3.05, 2.62);
 
   // Flanking Saguão candelabras on North-East corner pedestal
   const sagCandleL = createCandelabra(candleFlames, 3);
@@ -1468,11 +1541,25 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
   salChand2.scale.setScalar(1.26);
   root.add(salChand1, salChand2);
 
-  // --- Salão North Wall (z = 1.8) with Central Moonlit Window & 2 Flanking Tremó Mirrors ---
+  // --- Salão North Wall (z = 1.8) with Central Moonlit Window, 2 Tremó Mirrors & Aposentos Door (x = 24.45..25.85) ---
   const salNorthL = createWallSegment(5.05, salH, dadoH, textures, textures.damaskCrimson, liozMat, gildedMat);
   salNorthL.position.set(16.625, 0, 1.8);
-  const salNorthR = createWallSegment(5.05, salH, dadoH, textures, textures.damaskCrimson, liozMat, gildedMat);
-  salNorthR.position.set(23.575, 0, 1.8);
+  const salNorthR = createWallSegment(3.4, salH, dadoH, textures, textures.damaskCrimson, liozMat, gildedMat);
+  salNorthR.position.set(22.75, 0, 1.8);
+  const salNorthFarEast = createWallSegment(0.28, salH, dadoH, textures, textures.damaskCrimson, liozMat, gildedMat);
+  salNorthFarEast.position.set(25.98, 0, 1.8);
+  const salAposHeader = new THREE.Mesh(
+    new THREE.BoxGeometry(1.44, salH - 2.9, 0.22),
+    makeDamaskMaterial(textures.damaskCrimson, 1, 1.4)
+  );
+  salAposHeader.position.set(25.15, 2.9 + (salH - 2.9) / 2, 1.8);
+  for (const ax of [24.43, 25.87]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.98, 0.28), liozMat);
+    jamb.position.set(ax, 1.49, 1.8);
+    root.add(jamb);
+  }
+  const aposArchTop = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.22, 0.3), liozMat);
+  aposArchTop.position.set(25.15, 2.96, 1.8);
   const salWinDado = new THREE.Mesh(
     new THREE.BoxGeometry(1.9, dadoH, 0.16),
     makeAzulejoDadoMaterial(textures, 1.4, 1)
@@ -1483,7 +1570,7 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
     makeDamaskMaterial(textures.damaskCrimson, 1, 0.8)
   );
   salWinTop.position.set(20.1, 4.35 + (salH - 4.35) / 2, 1.8);
-  root.add(salNorthL, salNorthR, salWinDado, salWinTop);
+  root.add(salNorthL, salNorthR, salNorthFarEast, salAposHeader, aposArchTop, salWinDado, salWinTop);
 
   const salWindowBuilt = createMoonlitWindowAndDrapes(
     INTERACTABLE_IDS.SALAO_WINDOW_DRAPES,
@@ -1494,7 +1581,44 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
   );
   salWindowBuilt.group.position.set(20.1, 0, 1.84);
   root.add(salWindowBuilt.group);
-  addBoxCollider(colliders, 'sal_north_wall', 14.0, 0, 1.55, 26.3, salH, 1.96);
+  addBoxCollider(colliders, 'sal_north_wall_main', 14.0, 0, 1.55, 24.46, salH, 1.96);
+  addBoxCollider(colliders, 'sal_north_wall_east', 25.84, 0, 1.55, 26.3, salH, 1.96);
+
+  // Carved Door into Aposentos / Sala Verde (x = 24.45..25.85, z = 1.8)
+  const aposentosDoorPivot = new THREE.Group();
+  aposentosDoorPivot.position.set(24.5, 0, 1.78);
+  const aposDoorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.86, 0.1), pauSantoMat);
+  aposDoorLeaf.position.set(0.65, 1.43, 0);
+  const aposTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(1.02, 2.4, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0x1b3c30, roughness: 0.72 })
+  );
+  aposTrim.position.set(0.65, 1.43, 0);
+  const aposKnob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), gildedMat);
+  aposKnob.position.set(1.12, 1.08, 0.08);
+  aposentosDoorPivot.add(aposDoorLeaf, aposTrim, aposKnob);
+  root.add(aposentosDoorPivot);
+
+  const aposentosDoorCollider = addBoxCollider(
+    colliders,
+    'aposentos_door_blocker',
+    24.45,
+    0,
+    1.58,
+    25.85,
+    2.92,
+    2.02,
+    true
+  );
+
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.APOSENTOS_DOOR,
+    labelKey: 'interact.aposentos_door',
+    verb: 'door',
+    maxDistance: 3.3,
+    object: aposentosDoorPivot,
+    enabled: true,
+  });
 
   // 2 Tall Gilded Tremó Mirrors with Pullable Velvet Mirror-Drapes
   const mirror1 = createTremoMirror(1, textures, interactables);
@@ -1891,7 +2015,445 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
   root.add(sunkenOuro);
 
   // ==========================================================================
-  // 8. FloorZones, RoomBounds, Atmosphere, Viewmodel & Entity Anchors
+  // 8. CAPELA PRIVADA (7m x 10m x 5.8m) — X: [+6.8, +13.8], Z: [-8.2, +1.8], Y: [0, 5.8]
+  // ==========================================================================
+  const capH = 5.8;
+  const capFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 10.2), marbleMat);
+  capFloor.rotation.x = -Math.PI / 2;
+  capFloor.position.set(10.3, 0, -3.2);
+  capFloor.receiveShadow = true;
+  root.add(capFloor);
+
+  const capCeiling = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 10.2), ceilingMat);
+  capCeiling.rotation.x = Math.PI / 2;
+  capCeiling.position.set(10.3, capH, -3.2);
+  root.add(capCeiling);
+
+  // Chapel West & East Walls with Glowing Stained-Glass Gothic Lancets
+  const capWestWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, capH, 10.2), liozMat);
+  capWestWall.position.set(6.8, capH / 2, -3.2);
+  const capEastWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, capH, 10.2), liozMat);
+  capEastWall.position.set(13.8, capH / 2, -3.2);
+  // Chapel South Wall flanking portal (x = 8.4..10.2)
+  const capSouthW = new THREE.Mesh(new THREE.BoxGeometry(1.65, capH, 0.2), liozMat);
+  capSouthW.position.set(7.6, capH / 2, 1.72);
+  const capSouthE = new THREE.Mesh(new THREE.BoxGeometry(3.65, capH, 0.2), liozMat);
+  capSouthE.position.set(12.0, capH / 2, 1.72);
+  // Chapel North Wall with open Sacristy Ramp Archway at East side (x = 11.4..13.6)
+  const capNorthMain = new THREE.Mesh(new THREE.BoxGeometry(4.65, capH, 0.26), liozMat);
+  capNorthMain.position.set(9.1, capH / 2, -8.2);
+  const capNorthLintel = new THREE.Mesh(new THREE.BoxGeometry(2.4, capH - 3.0, 0.26), liozMat);
+  capNorthLintel.position.set(12.5, 3.0 + (capH - 3.0) / 2, -8.2);
+  root.add(capWestWall, capEastWall, capSouthW, capSouthE, capNorthMain, capNorthLintel);
+
+  addBoxCollider(colliders, 'cap_west_wall', 6.55, 0, -8.35, 6.95, capH, 1.9);
+  addBoxCollider(colliders, 'cap_east_wall', 13.65, 0, -8.35, 14.05, capH, 1.9);
+  addBoxCollider(colliders, 'cap_north_main', 6.7, 0, -8.45, 11.42, capH, -8.02);
+
+  // Stained-glass lancet windows along West & East chapel walls
+  const stainedMat = new THREE.MeshBasicMaterial({ map: textures.stainedGlassChapel });
+  for (const lz of [-5.2, -1.6]) {
+    const winW = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.1), stainedMat);
+    winW.rotation.y = Math.PI / 2;
+    winW.position.set(6.95, 3.1, lz);
+    const winE = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.1), stainedMat);
+    winE.rotation.y = -Math.PI / 2;
+    winE.position.set(13.65, 3.1, lz);
+    root.add(winW, winE);
+  }
+
+  // Safe Inlaid Stone Signo-Saimão Circle on Chapel Nave Floor at (10.3, 0, -2.5)
+  const capelaSafeCircleCenter = new THREE.Vector3(10.3, 0, -2.5);
+  const saguaoSafeCircleCenter = new THREE.Vector3(9.1, 0, 6.8);
+  const capelaSignoDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(1.42, 40),
+    new THREE.MeshStandardMaterial({
+      map: textures.signoMedallion,
+      emissive: 0xc49538,
+      emissiveMap: textures.signoMedallion,
+      emissiveIntensity: 0.48,
+      roughness: 0.32,
+      metalness: 0.28,
+      transparent: true,
+    })
+  );
+  capelaSignoDisc.rotation.x = -Math.PI / 2;
+  capelaSignoDisc.position.set(capelaSafeCircleCenter.x, 0.015, capelaSafeCircleCenter.z);
+  root.add(capelaSignoDisc);
+
+  // Flanking Carved Pau-Santo Chapel Pews (keeping central nave aisle wide open!)
+  for (const pz of [-4.0, -1.2]) {
+    const pewW = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.85, 0.56), pauSantoMat);
+    pewW.position.set(7.85, 0.425, pz);
+    const pewE = pewW.clone();
+    pewE.position.x = 12.75;
+    root.add(pewW, pewE);
+    addBoxCollider(colliders, `cap_pew_w_${pz}`, 7.05, 0, pz - 0.3, 8.65, 0.9, pz + 0.3);
+    addBoxCollider(colliders, `cap_pew_e_${pz}`, 11.95, 0, pz - 0.3, 13.55, 0.9, pz + 0.3);
+  }
+
+  // High Altar, Talha Dourada Retable, Reliquary (Ward V) & Brazier at (9.45, 0, -6.95)
+  const chapelAltar = createChapelAltarAndReliquary(textures, interactables, worldProps, candleFlames);
+  chapelAltar.group.position.set(9.45, 0, -6.95);
+  root.add(chapelAltar.group);
+  addBoxCollider(colliders, 'cap_altar', 8.05, 0, -7.65, 10.85, 1.6, -6.38);
+  addBoxCollider(colliders, 'cap_brazier_col', 7.86, 0, -6.32, 8.54, 1.2, -5.66);
+
+  // Pullable Chapel Bell Rope hanging beside the altar at (7.55, 0, -6.2)
+  const bellRope = createChapelBellRope(interactables);
+  bellRope.group.position.set(7.55, 0, -6.2);
+  root.add(bellRope.group);
+
+  // ==========================================================================
+  // 9. ESCADA DA CRIPTA & CRIPTA FAMILIAR (Y = -3.0)
+  //    Ramp:   X: [+11.4, +13.6], Z: [-14.2, -8.2], Y descends 0.0 -> -3.0
+  //    Cripta: X: [+6.8, +13.8],  Z: [-20.4, -14.2], Y: [-3.0, +0.6]
+  // ==========================================================================
+  const criptaY = -3.0;
+  const crSteps = 16;
+  const crRunZ = 6.0;
+  for (let s = 0; s < crSteps; s++) {
+    const t = (s + 0.5) / crSteps;
+    const sz = -8.2 - t * crRunZ;
+    const sy = -t * 3.0;
+    const step = new THREE.Mesh(
+      new THREE.BoxGeometry(2.26, 0.24, crRunZ / crSteps + 0.06),
+      liozMat
+    );
+    step.position.set(12.5, sy - 0.12, sz);
+    step.receiveShadow = true;
+    root.add(step);
+  }
+  const crRampWallW = new THREE.Mesh(new THREE.BoxGeometry(0.24, 6.2, 6.2), vaultStoneMat);
+  crRampWallW.position.set(11.34, 0.1, -11.2);
+  const crRampWallE = crRampWallW.clone();
+  crRampWallE.position.x = 13.66;
+  const crRampCeiling = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 6.9), vaultStoneMat);
+  crRampCeiling.position.set(12.5, 1.85, -11.2);
+  crRampCeiling.rotation.x = Math.atan2(3.0, crRunZ);
+  root.add(crRampWallW, crRampWallE, crRampCeiling);
+  addBoxCollider(colliders, 'cripta_ramp_west', 11.15, -3.5, -14.25, 11.44, 3.4, -8.15);
+  addBoxCollider(colliders, 'cripta_ramp_east', 13.56, -3.5, -14.25, 13.88, 3.4, -8.15);
+
+  // Cripta Familiar Vaulted Limestone Tomb Chamber
+  const criptaFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 6.4), vaultStoneMat);
+  criptaFloor.rotation.x = -Math.PI / 2;
+  criptaFloor.position.set(10.3, criptaY, -17.3);
+  criptaFloor.receiveShadow = true;
+  const criptaCeiling = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 6.4), vaultStoneMat);
+  criptaCeiling.rotation.x = Math.PI / 2;
+  criptaCeiling.position.set(10.3, criptaY + 3.6, -17.3);
+  const criptaNorth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.8, 0.26), vaultStoneMat);
+  criptaNorth.position.set(10.3, criptaY + 1.9, -20.4);
+  const criptaWest = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.8, 6.4), vaultStoneMat);
+  criptaWest.position.set(6.8, criptaY + 1.9, -17.3);
+  const criptaEast = criptaWest.clone();
+  criptaEast.position.x = 13.8;
+  const criptaSouthW = new THREE.Mesh(new THREE.BoxGeometry(4.65, 3.8, 0.26), vaultStoneMat);
+  criptaSouthW.position.set(9.1, criptaY + 1.9, -14.2);
+  root.add(criptaFloor, criptaCeiling, criptaNorth, criptaWest, criptaEast, criptaSouthW);
+
+  addBoxCollider(colliders, 'cripta_north', 6.6, criptaY, -20.65, 14.0, criptaY + 3.8, -20.24);
+  addBoxCollider(colliders, 'cripta_west', 6.55, criptaY, -20.5, 6.95, criptaY + 3.8, -14.1);
+  addBoxCollider(colliders, 'cripta_east', 13.65, criptaY, -20.5, 14.05, criptaY + 3.8, -14.1);
+  addBoxCollider(colliders, 'cripta_south_w', 6.6, criptaY, -14.36, 11.42, criptaY + 3.8, -14.04);
+
+  // Carved Family Sarcophagi + Padre Baltazar's Confession & Crypt Incense
+  const sarcCenter = createCryptSarcophagus(textures);
+  sarcCenter.position.set(9.95, criptaY, -17.2);
+  const sarcWest = createCryptSarcophagus(textures);
+  sarcWest.position.set(7.75, criptaY, -17.2);
+  root.add(sarcCenter, sarcWest);
+  addBoxCollider(colliders, 'cripta_sarc_center', 9.28, criptaY, -18.4, 10.62, criptaY + 1.1, -16.0);
+  addBoxCollider(colliders, 'cripta_sarc_west', 7.08, criptaY, -18.4, 8.42, criptaY + 1.1, -16.0);
+
+  // North Crypt Stone Altar Ledge holding Crypt Liturgical Incense
+  const cryptLedge = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.92, 0.65), liozMat);
+  cryptLedge.position.set(10.0, criptaY + 0.46, -19.85);
+  root.add(cryptLedge);
+  addBoxCollider(colliders, 'cripta_ledge', 8.85, criptaY, -20.25, 11.15, criptaY + 1.1, -19.45);
+
+  const confessionProp = createWorldPropMesh(ITEM_IDS.CONFISSAO_BALTAZAR, textures);
+  confessionProp.rotation.x = -Math.PI / 2;
+  confessionProp.rotation.z = 0.25;
+  confessionProp.position.set(10.22, criptaY + 0.91, -16.85);
+  root.add(confessionProp);
+  worldProps.set(INTERACTABLE_IDS.CRIPTA_CONFESSION, confessionProp);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CRIPTA_CONFESSION,
+    labelKey: 'item.confissao_baltazar.name',
+    verb: 'pickup',
+    maxDistance: 3.1,
+    object: confessionProp,
+    enabled: true,
+  });
+
+  const incensoProp = createWorldPropMesh(ITEM_IDS.INCENSO_CAPELA, textures);
+  incensoProp.scale.setScalar(1.35);
+  incensoProp.position.set(10.0, criptaY + 0.94, -19.72);
+  root.add(incensoProp);
+  worldProps.set(INTERACTABLE_IDS.CRIPTA_INCENSO, incensoProp);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.CRIPTA_INCENSO,
+    labelKey: 'item.incenso_capela.name',
+    verb: 'pickup',
+    maxDistance: 3.2,
+    object: incensoProp,
+    enabled: true,
+  });
+
+  // ==========================================================================
+  // 10. APOSENTOS / QUARTO NOBRE — SALA VERDE (10.4m x 8.0m x 5.2m)
+  //     X: [+15.6, +26.0], Z: [-6.2, +1.8], Y: [0, 5.2]
+  // ==========================================================================
+  const aposH = 5.2;
+  const aposFloor = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 8.2), parquetMat);
+  aposFloor.rotation.x = -Math.PI / 2;
+  aposFloor.position.set(20.8, 0, -2.2);
+  aposFloor.receiveShadow = true;
+  root.add(aposFloor);
+
+  const aposCarpet = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 4.2),
+    new THREE.MeshStandardMaterial({ map: textures.carpet, roughness: 0.92 })
+  );
+  aposCarpet.rotation.x = -Math.PI / 2;
+  aposCarpet.position.set(20.6, 0.008, -2.2);
+  root.add(aposCarpet);
+
+  const aposCeiling = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 8.2), ceilingMat);
+  aposCeiling.rotation.x = Math.PI / 2;
+  aposCeiling.position.set(20.8, aposH, -2.2);
+  root.add(aposCeiling);
+
+  const aposChand = createChandelier(candleFlames);
+  aposChand.position.set(20.8, 3.65, -2.2);
+  root.add(aposChand);
+
+  // North Wall (z = -6.2) with Bottle-Green Moonlit Window centered at x = 20.6
+  const aposNorthL = createWallSegment(4.05, aposH, dadoH, textures, textures.damaskGreen, liozMat, gildedMat);
+  aposNorthL.position.set(17.625, 0, -6.2);
+  const aposNorthR = createWallSegment(4.45, aposH, dadoH, textures, textures.damaskGreen, liozMat, gildedMat);
+  aposNorthR.position.set(23.775, 0, -6.2);
+  const aposWinDado = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, dadoH, 0.16),
+    makeAzulejoDadoMaterial(textures, 1.4, 1)
+  );
+  aposWinDado.position.set(20.6, dadoH / 2, -6.2);
+  const aposWinTop = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, aposH - 4.35, 0.16),
+    makeDamaskMaterial(textures.damaskGreen, 1, 0.4)
+  );
+  aposWinTop.position.set(20.6, 4.35 + (aposH - 4.35) / 2, -6.2);
+  root.add(aposNorthL, aposNorthR, aposWinDado, aposWinTop);
+
+  const aposWindowBuilt = createMoonlitWindowAndDrapes(
+    INTERACTABLE_IDS.APOSENTOS_DRAPES,
+    'interact.aposentos_drapes',
+    interactables,
+    liozMat,
+    gildedMat,
+    0x183d2e
+  );
+  aposWindowBuilt.group.position.set(20.6, 0, -6.16);
+  root.add(aposWindowBuilt.group);
+  addBoxCollider(colliders, 'apos_north_wall', 15.4, 0, -6.45, 26.2, aposH, -6.05);
+
+  // West Wall (x = 15.6) & South Wall (z = 1.8 flanking Aposentos door x = 24.45..25.85)
+  const aposWestWall = createWallSegment(8.0, aposH, dadoH, textures, textures.damaskGreen, liozMat, gildedMat);
+  aposWestWall.rotation.y = Math.PI / 2;
+  aposWestWall.position.set(15.6, 0, -2.2);
+  const aposSouthMain = createWallSegment(8.85, aposH, dadoH, textures, textures.damaskGreen, liozMat, gildedMat);
+  aposSouthMain.rotation.y = Math.PI;
+  aposSouthMain.position.set(20.025, 0, 1.72);
+  root.add(aposWestWall, aposSouthMain);
+  addBoxCollider(colliders, 'apos_west_wall', 15.35, 0, -6.35, 15.75, aposH, 1.9);
+
+  // East Wall (x = 26.0) with Open Neo-Manueline Archway to Torreão Stairs (z = -3.8..-1.4)
+  const aposEastN = createWallSegment(2.4, aposH, dadoH, textures, textures.damaskGreen, liozMat, gildedMat);
+  aposEastN.rotation.y = -Math.PI / 2;
+  aposEastN.position.set(26.0, 0, -5.0);
+  const aposEastS = createWallSegment(3.2, aposH, dadoH, textures, textures.damaskGreen, liozMat, gildedMat);
+  aposEastS.rotation.y = -Math.PI / 2;
+  aposEastS.position.set(26.0, 0, 0.2);
+  const aposEastLintel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, aposH - 3.1, 2.5),
+    makeDamaskMaterial(textures.damaskGreen, 1.2, 0.9)
+  );
+  aposEastLintel.position.set(26.0, 3.1 + (aposH - 3.1) / 2, -2.6);
+  for (const tz of [-3.82, -1.38]) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.16, 0.24), liozMat);
+    pier.position.set(26.0, 1.58, tz);
+    root.add(pier);
+  }
+  root.add(aposEastN, aposEastS, aposEastLintel);
+  addBoxCollider(colliders, 'apos_east_north', 25.85, 0, -6.35, 26.25, aposH, -3.82);
+  addBoxCollider(colliders, 'apos_east_south', 25.85, 0, -1.38, 26.25, aposH, 1.9);
+
+  // Warm Marble Fireplace Hearth (West Wall at (15.8, 0, -2.2) facing East)
+  const aposHearth = createAposentosHearth(textures, interactables, worldProps, candleFlames);
+  aposHearth.group.position.set(15.82, 0, -2.2);
+  aposHearth.group.rotation.y = Math.PI / 2;
+  root.add(aposHearth.group);
+  addBoxCollider(colliders, 'apos_hearth_col', 15.65, 0, -3.22, 16.32, 1.9, -1.18);
+
+  // Four-Poster Cama de Bilros in South-West Corner
+  const cama = createCamaDeBilros(textures);
+  cama.position.set(17.7, 0, 0.25);
+  cama.rotation.y = Math.PI / 2;
+  root.add(cama);
+  addBoxCollider(colliders, 'apos_cama', 16.5, 0, -0.78, 18.92, 1.8, 1.28);
+
+  // Writing Side Table + Dom Afonso's Diary (NW Corner near Hearth)
+  const diaryTable = createSideTable(textures);
+  diaryTable.position.set(17.1, 0, -4.95);
+  root.add(diaryTable);
+  addBoxCollider(colliders, 'apos_diary_table', 16.65, 0, -5.4, 17.55, 0.9, -4.5);
+
+  const diaryProp = createWorldPropMesh(ITEM_IDS.DIARIO_AFONSO, textures);
+  diaryProp.rotation.x = -Math.PI / 2;
+  diaryProp.rotation.z = 0.2;
+  diaryProp.position.set(17.1, 0.785, -4.92);
+  root.add(diaryProp);
+  worldProps.set(INTERACTABLE_IDS.APOSENTOS_DIARY, diaryProp);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.APOSENTOS_DIARY,
+    labelKey: 'item.diario_afonso.name',
+    verb: 'pickup',
+    maxDistance: 3.1,
+    object: diaryProp,
+    enabled: true,
+  });
+
+  // Apothecary Chest + Hallmarked Silver Lancet (North-East Wall)
+  const apothecary = createApothecaryChest(textures);
+  apothecary.position.set(23.5, 0, -5.65);
+  root.add(apothecary);
+  addBoxCollider(colliders, 'apos_apothecary', 22.9, 0, -6.02, 24.1, 1.2, -5.3);
+
+  const lancetProp = createWorldPropMesh(ITEM_IDS.LANCETA_PRATA, textures);
+  lancetProp.rotation.x = -Math.PI / 2;
+  lancetProp.rotation.z = -0.3;
+  lancetProp.position.set(23.5, 0.955, -5.62);
+  root.add(lancetProp);
+  worldProps.set(INTERACTABLE_IDS.APOSENTOS_LANCET, lancetProp);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.APOSENTOS_LANCET,
+    labelKey: 'item.lanceta_prata.name',
+    verb: 'pickup',
+    maxDistance: 3.1,
+    object: lancetProp,
+    enabled: true,
+  });
+
+  // ==========================================================================
+  // 11. ESCADA DO TORREÃO & TORREÃO / OBSERVATÓRIO (Y = +3.2)
+  //     Stair:   X: [+26.0, +32.4], Z: [-3.8, -1.4], Y climbs 0.0 -> +3.2
+  //     Torreão: X: [+32.4, +39.6], Z: [-6.2, +1.0], Y: [+3.2, +9.2]
+  // ==========================================================================
+  const torY = 3.2;
+  const torSteps = 16;
+  const torRunX = 6.4;
+  for (let s = 0; s < torSteps; s++) {
+    const t = (s + 0.5) / torSteps;
+    const sx = 26.0 + t * torRunX;
+    const sy = t * torY;
+    const step = new THREE.Mesh(
+      new THREE.BoxGeometry(torRunX / torSteps + 0.06, 0.24, 2.46),
+      liozMat
+    );
+    step.position.set(sx, sy - 0.12, -2.6);
+    step.receiveShadow = true;
+    root.add(step);
+  }
+  const torStairN = new THREE.Mesh(new THREE.BoxGeometry(6.6, 6.8, 0.24), liozMat);
+  torStairN.position.set(29.2, 3.2, -3.86);
+  const torStairS = torStairN.clone();
+  torStairS.position.z = -1.34;
+  const torStairRoof = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.28, 2.7), liozMat);
+  torStairRoof.position.set(29.2, 4.9, -2.6);
+  torStairRoof.rotation.z = Math.atan2(torY, torRunX);
+  root.add(torStairN, torStairS, torStairRoof);
+  addBoxCollider(colliders, 'torreao_stair_north', 25.95, -0.5, -4.08, 32.45, 7.0, -3.76);
+  addBoxCollider(colliders, 'torreao_stair_south', 25.95, -0.5, -1.44, 32.45, 7.0, -1.12);
+
+  // Octagonal Neo-Manueline Stone Observatory Chamber centered at (36.0, 3.2, -2.6)
+  const torCx = 36.0;
+  const torCz = -2.6;
+  const torH = 5.8;
+  const torFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), liozMat);
+  torFloor.rotation.x = -Math.PI / 2;
+  torFloor.position.set(torCx, torY, torCz);
+  torFloor.receiveShadow = true;
+  const torCeiling = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 4.6, 2.2, 8, 1, true), liozMat);
+  torCeiling.material = liozMat.clone();
+  torCeiling.material.side = THREE.DoubleSide;
+  torCeiling.position.set(torCx, torY + torH + 0.6, torCz);
+  root.add(torFloor, torCeiling);
+
+  // Observatory Perimeter Walls with Misty Sintra Night Sky Windows
+  const torNightGlass = new THREE.MeshBasicMaterial({ color: 0x5c7eb8 });
+  const torNorthW = new THREE.Mesh(new THREE.BoxGeometry(7.4, torH, 0.26), liozMat);
+  torNorthW.position.set(torCx, torY + torH / 2, -6.2);
+  const torSouthW = torNorthW.clone();
+  torSouthW.position.z = 1.0;
+  const torEastW = new THREE.Mesh(new THREE.BoxGeometry(0.26, torH, 7.4), liozMat);
+  torEastW.position.set(39.6, torY + torH / 2, torCz);
+  const torWestN = new THREE.Mesh(new THREE.BoxGeometry(0.26, torH, 2.45), liozMat);
+  torWestN.position.set(32.4, torY + torH / 2, -5.0);
+  const torWestS = new THREE.Mesh(new THREE.BoxGeometry(0.26, torH, 2.45), liozMat);
+  torWestS.position.set(32.4, torY + torH / 2, -0.2);
+  const torWestTop = new THREE.Mesh(new THREE.BoxGeometry(0.26, torH - 3.0, 2.5), liozMat);
+  torWestTop.position.set(32.4, torY + 3.0 + (torH - 3.0) / 2, torCz);
+  root.add(torNorthW, torSouthW, torEastW, torWestN, torWestS, torWestTop);
+
+  // Tall Moonlit Observatory Windows facing North, East & South
+  const torWinN = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), torNightGlass);
+  torWinN.position.set(torCx, torY + 2.7, -6.04);
+  const torWinS = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), torNightGlass);
+  torWinS.rotation.y = Math.PI;
+  torWinS.position.set(torCx, torY + 2.7, 0.84);
+  const torWinE = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), torNightGlass);
+  torWinE.rotation.y = -Math.PI / 2;
+  torWinE.position.set(39.44, torY + 2.7, torCz);
+  root.add(torWinN, torWinS, torWinE);
+
+  addBoxCollider(colliders, 'tor_north', 32.2, torY, -6.45, 39.8, torY + torH, -6.04);
+  addBoxCollider(colliders, 'tor_south', 32.2, torY, 0.84, 39.8, torY + torH, 1.25);
+  addBoxCollider(colliders, 'tor_east', 39.44, torY, -6.4, 39.85, torY + torH, 1.2);
+  addBoxCollider(colliders, 'tor_west_n', 32.2, torY, -6.4, 32.56, torY + torH, -3.82);
+  addBoxCollider(colliders, 'tor_west_s', 32.2, torY, -1.38, 32.56, torY + torH, 1.2);
+
+  // Monumental Master Brass Armillary Sphere in Center of Torreão
+  const masterArmillary = createMasterArmillarySphere(textures, interactables);
+  masterArmillary.group.position.set(torCx, torY, torCz);
+  root.add(masterArmillary.group);
+  addBoxCollider(colliders, 'tor_master_armillary', torCx - 0.86, torY, torCz - 0.86, torCx + 0.86, torY + 2.8, torCz + 0.86);
+
+  // Dom Afonso's Shed Velvet Frock Coat (Casaca de Veludo) draped on a carved oak bench/stand
+  const casacaStand = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.56), pauSantoMat);
+  casacaStand.position.set(33.9, torY + 0.28, -0.45);
+  root.add(casacaStand);
+  addBoxCollider(colliders, 'tor_casaca_stand', 33.4, torY, -0.78, 34.4, torY + 0.8, -0.12);
+
+  const casacaProp = createWorldPropMesh(ITEM_IDS.CASACA_VELUDO, textures);
+  casacaProp.scale.setScalar(1.45);
+  casacaProp.rotation.x = -Math.PI / 2;
+  casacaProp.rotation.z = 0.45;
+  casacaProp.position.set(33.9, torY + 0.62, -0.45);
+  root.add(casacaProp);
+  worldProps.set(INTERACTABLE_IDS.TORREAO_CASACA, casacaProp);
+  registerInteractable(interactables, {
+    id: INTERACTABLE_IDS.TORREAO_CASACA,
+    labelKey: 'item.casaca_veludo.name',
+    verb: 'pickup',
+    maxDistance: 3.3,
+    object: casacaProp,
+    enabled: true,
+  });
+
+  // ==========================================================================
+  // 12. FloorZones, RoomBounds, Atmosphere, Viewmodel & Entity Anchors
   // ==========================================================================
   const floorZones: FloorZone[] = [
     {
@@ -2002,6 +2564,78 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
       surface: 'water',
       priority: 2,
     },
+    {
+      id: 'zone_capela',
+      minX: 6.7,
+      maxX: 13.9,
+      minZ: -8.3,
+      maxZ: 1.9,
+      yStart: 0,
+      yEnd: 0,
+      axis: 'flat',
+      surface: 'marble',
+      priority: 1,
+    },
+    {
+      id: 'zone_cripta_stair',
+      minX: 11.3,
+      maxX: 13.7,
+      minZ: -14.2,
+      maxZ: -8.2,
+      yStart: -3.0,
+      yEnd: 0.0,
+      axis: 'z',
+      surface: 'stone',
+      priority: 3,
+    },
+    {
+      id: 'zone_cripta',
+      minX: 6.7,
+      maxX: 13.9,
+      minZ: -20.5,
+      maxZ: -14.15,
+      yStart: -3.0,
+      yEnd: -3.0,
+      axis: 'flat',
+      surface: 'stone',
+      priority: 1,
+    },
+    {
+      id: 'zone_aposentos',
+      minX: 15.5,
+      maxX: 26.1,
+      minZ: -6.3,
+      maxZ: 1.9,
+      yStart: 0,
+      yEnd: 0,
+      axis: 'flat',
+      surface: 'parquet',
+      priority: 1,
+    },
+    {
+      id: 'zone_torreao_stair',
+      minX: 26.0,
+      maxX: 32.4,
+      minZ: -3.9,
+      maxZ: -1.3,
+      yStart: 0.0,
+      yEnd: 3.2,
+      axis: 'x',
+      surface: 'stone',
+      priority: 3,
+    },
+    {
+      id: 'zone_torreao',
+      minX: 32.35,
+      maxX: 39.7,
+      minZ: -6.3,
+      maxZ: 1.1,
+      yStart: 3.2,
+      yEnd: 3.2,
+      axis: 'flat',
+      surface: 'stone',
+      priority: 1,
+    },
   ];
 
   const roomBounds: RoomBound[] = [
@@ -2012,6 +2646,10 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
     { room: 'salao_baile', minX: 14.1, maxX: 26.3, minY: -0.6, maxY: 6.6, minZ: 1.7, maxZ: 11.9 },
     { room: 'adega', minX: -15.9, maxX: 4.0, minY: -3.8, maxY: 2.0, minZ: 5.1, maxZ: 11.3 },
     { room: 'cisterna', minX: -28.2, maxX: -15.9, minY: -4.0, maxY: 2.2, minZ: 2.0, maxZ: 14.4 },
+    { room: 'capela', minX: 6.7, maxX: 14.0, minY: -0.6, maxY: 6.0, minZ: -8.3, maxZ: 1.8 },
+    { room: 'cripta', minX: 6.7, maxX: 14.0, minY: -3.8, maxY: 2.0, minZ: -20.6, maxZ: -8.2 },
+    { room: 'aposentos', minX: 15.5, maxX: 26.1, minY: -0.6, maxY: 5.4, minZ: -6.3, maxZ: 1.8 },
+    { room: 'torreao', minX: 26.0, maxX: 39.8, minY: -0.6, maxY: 9.5, minZ: -6.3, maxZ: 1.1 },
   ];
 
   const dustMotes = createDustMotes(textures);
@@ -2038,6 +2676,28 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
     mouraMirror2Pos: new THREE.Vector3(23.4, 0.25, 2.28),
     cisternaSafeThreshold: new THREE.Vector3(-16.5, adegaY, 8.2),
     salaoSafeThreshold: new THREE.Vector3(15.2, 0, 6.8),
+    lobisomemWaypoints: [
+      new THREE.Vector3(18.5, 0, 6.8),
+      new THREE.Vector3(23.5, 0, 9.4),
+      new THREE.Vector3(25.1, 0, 3.2),
+      new THREE.Vector3(23.2, 0, -1.6),
+      new THREE.Vector3(19.6, 0, -2.2),
+      new THREE.Vector3(20.6, 0, -4.4),
+      new THREE.Vector3(34.0, torY, -2.6),
+      new THREE.Vector3(36.0, torY, -0.6),
+    ],
+    lobisomemSafeThreshold: new THREE.Vector3(13.2, 0, 6.8),
+    procissaoPath: [
+      new THREE.Vector3(10.0, criptaY, -18.8),
+      new THREE.Vector3(12.5, criptaY, -14.8),
+      new THREE.Vector3(12.5, -1.5, -11.2),
+      new THREE.Vector3(12.5, 0, -7.8),
+      new THREE.Vector3(10.3, 0, -4.8),
+      new THREE.Vector3(10.3, 0, -0.4),
+      new THREE.Vector3(9.3, 0, 3.2),
+      new THREE.Vector3(11.4, 0, 3.8),
+    ],
+    procissaoSafeThreshold: new THREE.Vector3(9.1, 0, 6.8),
   };
 
   return {
@@ -2092,6 +2752,23 @@ export function buildPalace(scene: THREE.Scene, textures: PalaceTextures): Palac
     cisternaOfferingPenteMesh: wellhead.offeringPenteMesh,
     cisternaOfferingAlecrimMesh: wellhead.offeringAlecrimMesh,
     cisternaWardIIMesh: wellhead.wardIIMesh,
+    capelaDoorPivot,
+    capelaDoorCollider,
+    capelaBrazierFlameMesh: chapelAltar.brazierFlameMesh,
+    capelaBrazierLight: chapelAltar.brazierLight,
+    capelaBellRopePivot: bellRope.ropePivot,
+    capelaReliquaryLidPivot: chapelAltar.reliquaryLidPivot,
+    capelaWardVMesh: chapelAltar.wardVMesh,
+    capelaSafeCircleCenter,
+    saguaoSafeCircleCenter,
+    aposentosDoorPivot,
+    aposentosDoorCollider,
+    aposentosDrapes: aposWindowBuilt.drapes,
+    aposentosHearthLight: aposHearth.hearthLight,
+    aposentosHearthFireMesh: aposHearth.fireMesh,
+    aposentosWardIVMesh: aposHearth.wardIVMesh,
+    torreaoMasterArmillaryRings: masterArmillary.rings,
+    torreaoGoldenBeam: masterArmillary.goldenBeam,
     lanternViewmodel,
     lanternFlameMesh,
     worldProps,

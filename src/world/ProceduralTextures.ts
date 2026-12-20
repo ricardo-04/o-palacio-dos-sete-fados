@@ -33,6 +33,12 @@ export interface PalaceTextures {
   modinhaSheet: THREE.CanvasTexture;
   mirrorMercury: THREE.CanvasTexture;
   relogioDial: THREE.CanvasTexture;
+
+  // Milestone 3 procedural PBR & artefact textures
+  damaskGreen: PBRTextureSet;
+  stainedGlassChapel: THREE.CanvasTexture;
+  confessionLetter: THREE.CanvasTexture;
+  afonsoDiaryPage: THREE.CanvasTexture;
 }
 
 // Deterministic PRNG for reproducible procedural craftsmanship
@@ -1817,6 +1823,173 @@ function createRelogioDialTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createStainedGlassChapelTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 1024;
+  const [canvas, ctx] = makeCanvas(w, h);
+
+  // Deep midnight-indigo gothic glass base
+  ctx.fillStyle = '#0E1F42';
+  ctx.fillRect(0, 0, w, h);
+
+  // Jewel-toned diamond quarries
+  const step = 64;
+  const jewelColors = ['#183E7A', '#22529A', '#6E1728', '#1C5E4E', '#B8892E', '#2A4E8C'];
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      const idx = ((x / step) * 3 + (y / step) * 5) % jewelColors.length;
+      ctx.fillStyle = jewelColors[idx];
+      ctx.beginPath();
+      ctx.moveTo(x + step / 2, y + 3);
+      ctx.lineTo(x + step - 3, y + step / 2);
+      ctx.lineTo(x + step / 2, y + step - 3);
+      ctx.lineTo(x + 3, y + step / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#111012';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+  }
+
+  // Luminous golden solstice rose & silver processional cross in upper lancet
+  const cx = w / 2;
+  const cy = 280;
+  const halo = ctx.createRadialGradient(cx, cy, 24, cx, cy, 195);
+  halo.addColorStop(0, 'rgba(255, 224, 128, 0.92)');
+  halo.addColorStop(0.5, 'rgba(224, 168, 56, 0.58)');
+  halo.addColorStop(1, 'rgba(24, 62, 122, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 195, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#121014';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 136, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Stained-glass cross emblem
+  ctx.fillStyle = '#F6D884';
+  ctx.fillRect(cx - 24, 430, 48, 360);
+  ctx.fillRect(cx - 120, 520, 240, 46);
+  ctx.strokeStyle = '#121014';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(cx - 24, 430, 48, 360);
+  ctx.strokeRect(cx - 120, 520, 240, 46);
+
+  // Heavy outer Gothic lead border
+  ctx.strokeStyle = '#141216';
+  ctx.lineWidth = 22;
+  ctx.strokeRect(11, 11, w - 22, h - 22);
+
+  const tex = toTexture(canvas, 1, 1, true);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function createConfessionLetterTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(512, 640);
+  const rng = mulberry32(188430);
+
+  ctx.fillStyle = '#E4D8BC';
+  ctx.fillRect(0, 0, 512, 640);
+  for (let i = 0; i < 240; i++) {
+    ctx.fillStyle = 'rgba(120, 96, 62, 0.09)';
+    ctx.beginPath();
+    ctx.arc(rng() * 512, rng() * 640, 8 + rng() * 30, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#4A3828';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(22, 22, 468, 596);
+
+  ctx.fillStyle = '#2B1F16';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 23px Georgia, serif';
+  ctx.fillText('CONFISSÃO DO PADRE BALTAZAR', 256, 78);
+  ctx.font = 'italic 17px Georgia, serif';
+  ctx.fillText('Cripta de Val-da-Névoa · 1879', 256, 110);
+
+  ctx.textAlign = 'left';
+  ctx.font = 'italic 18px Georgia, serif';
+  const lines = [
+    'Perdoa-me, Senhor, a missa que',
+    'não ousei concluir.',
+    '',
+    'A Procissão das Almas vagueia',
+    'enquanto a Capela não for limpa:',
+    '',
+    '1. Ata Alecrim ao Incenso da Cripta.',
+    '2. Queima o Feixe no Braseiro do Altar.',
+    '3. Dobra o Sino da Capela TRÊS vezes.',
+    '',
+    'Apaga o candeeiro ou entra no',
+    'Signo-Saimão quando a Companha',
+    'passar. — Pe. Baltazar',
+  ];
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, 48, 168 + idx * 32);
+  });
+
+  const tex = toTexture(canvas, 1, 1, true);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function createAfonsoDiaryTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(512, 640);
+  const rng = mulberry32(188431);
+
+  ctx.fillStyle = '#EAE0CA';
+  ctx.fillRect(0, 0, 512, 640);
+  for (let i = 0; i < 200; i++) {
+    ctx.fillStyle = 'rgba(72, 92, 78, 0.08)';
+    ctx.beginPath();
+    ctx.arc(rng() * 512, rng() * 640, 8 + rng() * 28, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#1E3F33';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(20, 20, 472, 600);
+
+  ctx.fillStyle = '#1D2924';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 24px Georgia, serif';
+  ctx.fillText('DIÁRIO DE DOM AFONSO', 256, 78);
+  ctx.font = 'italic 17px Georgia, serif';
+  ctx.fillText('O Sétimo Filho · Sala Verde', 256, 110);
+
+  ctx.textAlign = 'left';
+  ctx.font = 'italic 18px Georgia, serif';
+  const lines = [
+    'O luar da Véspera de São João',
+    'rasga-me os ossos. Cerra os',
+    'cortinados verdes para me deter.',
+    '',
+    'Dois caminhos quebram o meu fado:',
+    '• A Casaca de Veludo no Torreão:',
+    '  vira-a do avesso e queima-a',
+    '  na lareira!',
+    '• Ou a Lanceta de Prata da botica:',
+    '  faz-me sangue ao aproximar-me.',
+    '',
+    'Alinha depois a Esfera Mestre',
+    'no Torreão com o meu Anel (IV).',
+  ];
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, 48, 166 + idx * 32);
+  });
+
+  const tex = toTexture(canvas, 1, 1, true);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
 export function createPalaceTextures(): PalaceTextures {
   return {
     azulejoDado: createAzulejoDadoTextures(),
@@ -1843,5 +2016,9 @@ export function createPalaceTextures(): PalaceTextures {
     modinhaSheet: createModinhaSheetTexture(),
     mirrorMercury: createMirrorMercuryTexture(),
     relogioDial: createRelogioDialTexture(),
+    damaskGreen: createDamaskTextures('#1E3F33', '#122920', '#356B57', 188429),
+    stainedGlassChapel: createStainedGlassChapelTexture(),
+    confessionLetter: createConfessionLetterTexture(),
+    afonsoDiaryPage: createAfonsoDiaryTexture(),
   };
 }

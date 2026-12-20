@@ -46,9 +46,20 @@ export type RoomId =
   | 'saguao'
   | 'salao_baile'
   | 'adega'
-  | 'cisterna';
+  | 'cisterna'
+  | 'capela'
+  | 'cripta'
+  | 'aposentos'
+  | 'torreao';
 
-export type ThreatEntityKind = 'fradinho' | 'coca' | 'moura';
+export type ThreatEntityKind =
+  | 'fradinho'
+  | 'coca'
+  | 'moura'
+  | 'lobisomem'
+  | 'procissao';
+
+export type AfonsoResolutionPath = 'casaca' | 'lancet' | null;
 
 // ============================================================================
 // Canonical Interactable & Item IDs (Shared Across World, Gameplay & UI)
@@ -102,6 +113,8 @@ export const INTERACTABLE_IDS = {
   SAGUAO_PEDESTAL_1: 'saguao_pedestal_1',
   SAGUAO_PEDESTAL_2: 'saguao_pedestal_2',
   SAGUAO_PEDESTAL_3: 'saguao_pedestal_3',
+  SAGUAO_PEDESTAL_4: 'saguao_pedestal_4',
+  SAGUAO_PEDESTAL_5: 'saguao_pedestal_5',
   SAGUAO_PORTAO_NOBRE: 'saguao_portao_nobre',
   SAGUAO_ADEGA_DOOR: 'saguao_adega_door',
 
@@ -126,6 +139,24 @@ export const INTERACTABLE_IDS = {
   CISTERNA_OFFERING_LIP: 'cisterna_offering_lip',
   CISTERNA_OURO_FALSO: 'cisterna_ouro_falso',
   PROP_WARD_II: 'prop_ward_ii',
+
+  // ---- Milestone 3: Capela, Cripta, Aposentos (Sala Verde) & Torreão ----
+  CAPELA_DOOR: 'capela_door',
+  CAPELA_BRAZIER: 'capela_brazier',
+  CAPELA_BELL_ROPE: 'capela_bell_rope',
+  CAPELA_RELIQUARY: 'capela_reliquary',
+  CRIPTA_CONFESSION: 'cripta_confession',
+  CRIPTA_INCENSO: 'cripta_incenso',
+  PROP_WARD_V: 'prop_ward_v',
+
+  APOSENTOS_DOOR: 'aposentos_door',
+  APOSENTOS_DRAPES: 'aposentos_drapes',
+  APOSENTOS_HEARTH: 'aposentos_hearth',
+  APOSENTOS_DIARY: 'aposentos_diary',
+  APOSENTOS_LANCET: 'aposentos_lancet',
+  TORREAO_CASACA: 'torreao_casaca',
+  TORREAO_MASTER_ARMILLARY: 'torreao_master_armillary',
+  PROP_WARD_IV: 'prop_ward_iv',
 } as const;
 
 export const ITEM_IDS = {
@@ -151,6 +182,17 @@ export const ITEM_IDS = {
   ALECRIM: 'item_alecrim',
   WARD_I: 'item_ward_i',
   WARD_II: 'item_ward_ii',
+
+  // Milestone 3 items
+  CONFISSAO_BALTAZAR: 'item_confissao_baltazar',
+  INCENSO_CAPELA: 'item_incenso_capela',
+  FEIXE_PURIFICACAO: 'item_feixe_purificacao',
+  DIARIO_AFONSO: 'item_diario_afonso',
+  LANCETA_PRATA: 'item_lanceta_prata',
+  CASACA_VELUDO: 'item_casaca_veludo',
+  CASACA_INVERTIDA: 'item_casaca_invertida',
+  WARD_IV: 'item_ward_iv',
+  WARD_V: 'item_ward_v',
 } as const;
 
 export type ItemId = (typeof ITEM_IDS)[keyof typeof ITEM_IDS];
@@ -180,7 +222,7 @@ export interface InventoryItem {
   inspectable: boolean;
   quickSlotEligible: boolean;
   isWard?: boolean;
-  wardIndex?: 1 | 2 | 3;
+  wardIndex?: 1 | 2 | 3 | 4 | 5;
   consumed?: boolean;
 }
 
@@ -188,6 +230,8 @@ export interface CraftingRecipe {
   ingredients: [ItemId, ItemId];
   resultId: ItemId;
   toastKey: string;
+  /** Optional list of ingredient IDs preserved after crafting (e.g. Rosemary bundle reused for Cisterna + Capela) */
+  keepIngredients?: ItemId[];
 }
 
 export interface CodexEntry {
@@ -199,7 +243,7 @@ export interface CodexEntry {
 }
 
 // ============================================================================
-// Puzzle & Antagonist State
+// Puzzle & Antagonist State (All 5 Entities!)
 // ============================================================================
 export type FradinhoState =
   | 'WALL_WHISPERS'
@@ -220,6 +264,18 @@ export type MouraState =
   | 'LURE_CHANT'
   | 'WRATH_RIPPLE'
   | 'APPEASED_DESENCANTO';
+
+export type LobisomemState =
+  | 'DORMANT_CLOUD'
+  | 'SURGE_RUN'
+  | 'HUNT_SOUND'
+  | 'FADO_BROKEN';
+
+export type ProcissaoState =
+  | 'DORMANT'
+  | 'LITURGICAL_MARCH'
+  | 'WARNING_GAZE'
+  | 'ABSOLVED_PEACE';
 
 export interface PuzzleState {
   // Milestone 1
@@ -247,14 +303,14 @@ export interface PuzzleState {
 
   // Milestone 2
   sinoCollected: boolean;
-  relogioStep: number; // 0..3; 3 = Midnight 00:00 solved
+  relogioStep: number;
   relogioSolved: boolean;
   salaoWindowDrapesClosed: boolean;
   mirrorsDraped: [boolean, boolean];
-  pianoProgress: number; // 0..5 matched notes
+  pianoProgress: number;
   pianoSolved: boolean;
   adegaDoorUnlocked: boolean;
-  adegaMirrorStep: number; // 0..3; 2 = aligned toward Coca pike lane
+  adegaMirrorStep: number;
   adegaMirrorAligned: boolean;
   adegaPikeFired: boolean;
   cocaBanished: boolean;
@@ -263,8 +319,26 @@ export interface PuzzleState {
   mouraAppeased: boolean;
   wardIISpawned: boolean;
   wardIICollected: boolean;
-  /** [Ward I (Coca), Ward II (Moura), Ward III (Fradinho)] */
-  wardsSocketed: [boolean, boolean, boolean];
+
+  // Milestone 3
+  capelaDoorOpen: boolean;
+  capelaBrazierLit: boolean;
+  capelaBellTolls: number; // 0..3
+  procissaoAbsolved: boolean;
+  wardVSpawned: boolean;
+  wardVCollected: boolean;
+
+  aposentosDoorOpen: boolean;
+  aposentosDrapesClosed: boolean;
+  casacaInverted: boolean;
+  lobisomemResolved: boolean;
+  afonsoResolutionPath: AfonsoResolutionPath;
+  wardIVSpawned: boolean;
+  wardIVCollected: boolean;
+  masterArmillaryAligned: boolean;
+
+  /** [Ward I (Coca), Ward II (Moura), Ward III (Fradinho), Ward IV (Lobisomem), Ward V (Procissão)] */
+  wardsSocketed: [boolean, boolean, boolean, boolean, boolean];
   portaoUnbarred: boolean;
 }
 
@@ -291,6 +365,22 @@ export interface MouraHUDState {
   appeased: boolean;
 }
 
+export interface LobisomemHUDState {
+  state: LobisomemState;
+  moonlightSurge: boolean;
+  radarAngle: number | null;
+  radarIntensity: number;
+  resolved: boolean;
+}
+
+export interface ProcissaoHUDState {
+  state: ProcissaoState;
+  frostIntensity: number; // 0..1 screen frost overlay
+  radarAngle: number | null;
+  radarIntensity: number;
+  absolved: boolean;
+}
+
 export interface ThreatRadarState {
   entity: ThreatEntityKind;
   angle: number;
@@ -311,6 +401,34 @@ export interface ToastMessage {
   text: BilingualText;
   tone: 'info' | 'clue' | 'ward' | 'warning';
   expiresAt: number;
+}
+
+export interface SaveDataV3 {
+  version: 3;
+  savedAt: number;
+  won: boolean;
+  player: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    currentRoom: RoomId;
+  };
+  inventory: ItemId[];
+  codexUnlocked: string[];
+  puzzles: PuzzleState;
+  afonsoResolutionPath: AfonsoResolutionPath;
+  elapsedSeconds: number;
+  lanternLevel: LanternLevel;
+  language: Language;
+  settings: GameSettings;
+  resolved: {
+    fradinho: boolean;
+    coca: boolean;
+    moura: boolean;
+    lobisomem: boolean;
+    procissao: boolean;
+  };
 }
 
 // ============================================================================
@@ -403,7 +521,6 @@ export interface PalaceRefs {
   azulejoBoard: AzulejoBoardRig;
 
   // ---- Milestone 2 dynamic architectural & puzzle refs ----
-  // Saguão
   saguaoAdegaDoorPivot: THREE.Object3D;
   saguaoAdegaDoorCollider: DynamicCollider;
   saguaoPortaoLeftPivot: THREE.Object3D;
@@ -412,7 +529,14 @@ export interface PalaceRefs {
   saguaoMistBarrier: THREE.Mesh;
   saguaoSignoMedallion: THREE.Mesh;
   saguaoDawnBeam: THREE.Mesh;
-  saguaoWardSockets: [THREE.Object3D, THREE.Object3D, THREE.Object3D];
+  /** 5 Ward socket meshes around Saguão Signo-Saimão: [Ward I..V] */
+  saguaoWardSockets: [
+    THREE.Object3D,
+    THREE.Object3D,
+    THREE.Object3D,
+    THREE.Object3D,
+    THREE.Object3D,
+  ];
   relogioMinuteHand: THREE.Object3D;
   relogioHourHand: THREE.Object3D;
   relogioCompartmentPivot: THREE.Object3D;
@@ -441,6 +565,28 @@ export interface PalaceRefs {
   cisternaOfferingAlecrimMesh: THREE.Object3D;
   cisternaWardIIMesh: THREE.Object3D;
 
+  // ---- Milestone 3 dynamic architectural & puzzle refs ----
+  // Capela & Cripta
+  capelaDoorPivot: THREE.Object3D;
+  capelaDoorCollider: DynamicCollider;
+  capelaBrazierFlameMesh: THREE.Mesh;
+  capelaBrazierLight: THREE.PointLight;
+  capelaBellRopePivot: THREE.Object3D;
+  capelaReliquaryLidPivot: THREE.Object3D;
+  capelaWardVMesh: THREE.Object3D;
+  capelaSafeCircleCenter: THREE.Vector3;
+  saguaoSafeCircleCenter: THREE.Vector3;
+
+  // Aposentos (Sala Verde) & Torreão
+  aposentosDoorPivot: THREE.Object3D;
+  aposentosDoorCollider: DynamicCollider;
+  aposentosDrapes: DrapesRig;
+  aposentosHearthLight: THREE.PointLight;
+  aposentosHearthFireMesh: THREE.Mesh;
+  aposentosWardIVMesh: THREE.Object3D;
+  torreaoMasterArmillaryRings: [THREE.Object3D, THREE.Object3D, THREE.Object3D];
+  torreaoGoldenBeam: THREE.Mesh;
+
   // Lantern viewmodel attached to camera
   lanternViewmodel: THREE.Group;
   lanternFlameMesh: THREE.Mesh;
@@ -461,7 +607,7 @@ export interface PalaceRefs {
     gabineteCorner: THREE.Vector3;
   };
 
-  // Key waypoints & anchors for Coca & Moura (Milestone 2)
+  // Key waypoints & anchors for Coca, Moura, Lobisomem & Procissão
   entityAnchors: {
     cocaPatrolStart: THREE.Vector3;
     cocaPatrolEnd: THREE.Vector3;
@@ -473,6 +619,10 @@ export interface PalaceRefs {
     mouraMirror2Pos: THREE.Vector3;
     cisternaSafeThreshold: THREE.Vector3;
     salaoSafeThreshold: THREE.Vector3;
+    lobisomemWaypoints: THREE.Vector3[];
+    lobisomemSafeThreshold: THREE.Vector3;
+    procissaoPath: THREE.Vector3[];
+    procissaoSafeThreshold: THREE.Vector3;
   };
 
   // Spawn point for player
@@ -521,6 +671,15 @@ export interface GameEventMap {
   'audio:ward_socketed': { count: number };
   'audio:portao_unbar': undefined;
 
+  // Audio & Foley triggers (Milestone 3)
+  'audio:wolf_howl': { intensity: number };
+  'audio:chain_drag': { intensity: number };
+  'audio:sanctuary_bell': { intensity: number };
+  'audio:liturgical_chant': { intensity: number };
+  'audio:chapel_bell': { toll: number };
+  'audio:hearth_burn': undefined;
+  'audio:armillary_beam': undefined;
+
   // Gameplay & UI bridge events
   'interact:trigger': { id: string };
   'inspect:open': { itemId: ItemId };
@@ -533,7 +692,12 @@ export interface GameEventMap {
   'coca:pike_triggered': undefined;
   'moura:greed_triggered': undefined;
   'moura:appeased': undefined;
+  'lobisomem:lancet_used': { position: THREE.Vector3 };
+  'lobisomem:casaca_burned': undefined;
+  'procissao:bell_tolled': { toll: number };
+  'procissao:amulet_raised': { position: THREE.Vector3 };
   'player:pushback': { target: THREE.Vector3; yaw?: number };
+  'save:flashed': undefined;
   'game:reset': undefined;
   'game:victory': undefined;
 }

@@ -7,15 +7,16 @@ import {
 } from '../state/gameStore';
 import { pickLang, t } from '../i18n/translations';
 import { eventBus } from '../core/EventBus';
-import type {
-  GameScreen,
-  InteractionVerb,
-  ItemId,
-  Language,
-  LanternLevel,
-  RoomId,
-  ThreatEntityKind,
-  ToastMessage,
+import {
+  ITEM_IDS,
+  type GameScreen,
+  type InteractionVerb,
+  type ItemId,
+  type Language,
+  type LanternLevel,
+  type RoomId,
+  type ThreatEntityKind,
+  type ToastMessage,
 } from '../types';
 
 export interface UIManagerCallbacks {
@@ -103,6 +104,8 @@ export class UIManager {
   private root: HTMLElement;
   private callbacks: UIManagerCallbacks;
   private unsubscribeStore: () => void;
+  private unsubscribeSaveEvent: () => void;
+  private autosaveTimerId: number | null = null;
 
   // Persistent layer containers
   private titleLayer: HTMLDivElement;
@@ -111,6 +114,7 @@ export class UIManager {
   private modalLayer: HTMLDivElement;
   private victoryLayer: HTMLDivElement;
   private lightboxLayer: HTMLDivElement;
+  private autosavePillEl: HTMLDivElement;
 
   // Cached real-time HUD refs (updated without innerHTML thrashing)
   private radarRingEl: HTMLDivElement | null = null;
@@ -120,6 +124,8 @@ export class UIManager {
   private keyholeBarEl: HTMLDivElement | null = null;
   private keyholeFillEl: HTMLDivElement | null = null;
   private mouraVignetteEl: HTMLDivElement | null = null;
+  private frostVignetteEl: HTMLDivElement | null = null;
+  private moonlightSurgeEl: HTMLDivElement | null = null;
   private hudToastEl: HTMLDivElement | null = null;
   private hudObjectiveEl: HTMLDivElement | null = null;
   private hudReticleEl: HTMLDivElement | null = null;
@@ -169,19 +175,45 @@ export class UIManager {
     this.victoryLayer = this.createLayer('ui-layer victory-layer hidden');
     this.lightboxLayer = this.createLayer('ui-layer lightbox-layer hidden');
 
+    this.autosavePillEl = document.createElement('div');
+    this.autosavePillEl.className = 'autosave-pill';
+    this.root.appendChild(this.autosavePillEl);
+
     this.buildHudSkeleton();
     this.bindRootEvents();
 
+    this.unsubscribeSaveEvent = eventBus.on('save:flashed', () => this.flashAutoSave());
     this.unsubscribeStore = gameStore.subscribe((state) => this.sync(state));
     this.sync(gameStore.getState());
   }
 
   public dispose(): void {
     this.unsubscribeStore();
+    this.unsubscribeSaveEvent();
+    if (this.autosaveTimerId !== null) {
+      window.clearTimeout(this.autosaveTimerId);
+      this.autosaveTimerId = null;
+    }
     this.root.removeEventListener('click', this.handleClick);
     this.root.removeEventListener('input', this.handleInput);
     this.root.removeEventListener('change', this.handleChange);
     this.root.innerHTML = '';
+  }
+
+  private flashAutoSave(): void {
+    const lang = gameStore.getState().language;
+    this.autosavePillEl.innerHTML = `
+      <span class="autosave-quill">✒</span>
+      <span>${escapeHtml(t('ui.progress_saved', lang))}</span>
+    `;
+    this.autosavePillEl.classList.add('visible');
+    if (this.autosaveTimerId !== null) {
+      window.clearTimeout(this.autosaveTimerId);
+    }
+    this.autosaveTimerId = window.setTimeout(() => {
+      this.autosavePillEl.classList.remove('visible');
+      this.autosaveTimerId = null;
+    }, 2400);
   }
 
   private createLayer(className: string): HTMLDivElement {
@@ -293,7 +325,7 @@ export class UIManager {
         <div class="title-run-status">
           <span>◈ ${escapeHtml(t(`room.${state.currentRoom}`, lang))}</span>
           <span>·</span>
-          <span>⚜ ${escapeHtml(t('hud.wards_title', lang))}: ${state.getClaimedWardCount()} / 3</span>
+          <span>⚜ ${escapeHtml(t('hud.wards_title', lang))}: ${state.getClaimedWardCount()} / 5</span>
         </div>
       `
       : '';
@@ -385,6 +417,7 @@ export class UIManager {
   private buildHudSkeleton(): void {
     this.hudLayer.innerHTML = `
       <div class="moura-vignette" data-ref="moura-vignette"></div>
+      <div class="frost-vignette" data-ref="frost-vignette"></div>
 
       <div class="radar-ring" data-ref="radar-ring">
         <div class="radar-arc" data-ref="radar-arc"></div>
@@ -404,6 +437,7 @@ export class UIManager {
 
       <div class="hud-top-center">
         <div class="room-pill" data-ref="room-pill"></div>
+        <div class="moonlight-surge-pill" data-ref="moonlight-surge"></div>
         <div class="hud-status-slot" data-ref="status"></div>
       </div>
 
@@ -427,6 +461,8 @@ export class UIManager {
     `;
 
     this.mouraVignetteEl = this.hudLayer.querySelector('[data-ref="moura-vignette"]');
+    this.frostVignetteEl = this.hudLayer.querySelector('[data-ref="frost-vignette"]');
+    this.moonlightSurgeEl = this.hudLayer.querySelector('[data-ref="moonlight-surge"]');
     this.radarRingEl = this.hudLayer.querySelector('[data-ref="radar-ring"]');
     this.radarArcEl = this.hudLayer.querySelector('[data-ref="radar-arc"]');
     this.radarCueEl = this.hudLayer.querySelector('[data-ref="radar-cue"]');
@@ -474,16 +510,16 @@ export class UIManager {
       `;
     }
 
-    // 1b. 3-Ward Medallion Tracker (Top-Right under utility bar)
+    // 1b. 5-Ward Medallion Tracker (Top-Right under utility bar)
     const p = state.puzzles;
     const wardKey = [
       lang,
       p.wardICollected,
       p.wardIICollected,
       p.wardIIICollected,
-      p.wardsSocketed[0],
-      p.wardsSocketed[1],
-      p.wardsSocketed[2],
+      p.wardIVCollected,
+      p.wardVCollected,
+      p.wardsSocketed.join(':'),
     ].join('|');
     if (wardKey !== this.lastWardTrackerKey && this.hudWardTrackerEl) {
       this.lastWardTrackerKey = wardKey;
@@ -509,9 +545,25 @@ export class UIManager {
           claimed: p.wardIIICollected || p.wardsSocketed[2],
           socketed: p.wardsSocketed[2],
         },
+        {
+          icon: '💎',
+          shortKey: 'hud.ward_4_short',
+          fullKey: 'item.ward_iv.name',
+          claimed: p.wardIVCollected || p.wardsSocketed[3],
+          socketed: p.wardsSocketed[3],
+        },
+        {
+          icon: '✝️',
+          shortKey: 'hud.ward_5_short',
+          fullKey: 'item.ward_v.name',
+          claimed: p.wardVCollected || p.wardsSocketed[4],
+          socketed: p.wardsSocketed[4],
+        },
       ];
       this.hudWardTrackerEl.innerHTML = `
-        <div class="ward-tracker-header">${escapeHtml(t('hud.wards_title', lang))}</div>
+        <div class="ward-tracker-header">
+          ${escapeHtml(t('hud.wards_title', lang))} · ${state.getClaimedWardCount()}/5
+        </div>
         <div class="ward-medallions">
           ${wards
             .map(
@@ -720,6 +772,25 @@ export class UIManager {
     this.updateRealtimeOverlays(state);
   }
 
+  private applyThreatClass(entity: ThreatEntityKind): void {
+    const allClasses = [
+      'threat-fradinho',
+      'threat-coca',
+      'threat-moura',
+      'threat-lobisomem',
+      'threat-procissao',
+    ];
+    if (this.radarRingEl) {
+      this.radarRingEl.classList.remove(...allClasses);
+      this.radarRingEl.classList.add(`threat-${entity}`);
+    }
+    if (this.radarCueEl) {
+      this.radarCueEl.classList.remove(...allClasses);
+      this.radarCueEl.classList.add(`threat-${entity}`);
+    }
+    this.lastThreatKind = entity;
+  }
+
   private updateRealtimeOverlays(state: GameStoreState): void {
     const lang = state.language;
     const primary = state.getPrimaryThreatRadar();
@@ -727,13 +798,7 @@ export class UIManager {
     if (this.radarRingEl && this.radarArcEl) {
       if (primary && primary.intensity > 0.03) {
         if (this.lastThreatKind !== primary.entity) {
-          this.radarRingEl.classList.remove('threat-fradinho', 'threat-coca', 'threat-moura');
-          this.radarRingEl.classList.add(`threat-${primary.entity}`);
-          if (this.radarCueEl) {
-            this.radarCueEl.classList.remove('threat-fradinho', 'threat-coca', 'threat-moura');
-            this.radarCueEl.classList.add(`threat-${primary.entity}`);
-          }
-          this.lastThreatKind = primary.entity;
+          this.applyThreatClass(primary.entity);
         }
         const deg = (primary.angle * 180) / Math.PI;
         this.radarRingEl.style.opacity = String(Math.min(1, primary.intensity * 0.96));
@@ -757,16 +822,22 @@ export class UIManager {
       } else if (state.coca.state === 'STUNNED_BELL' && !state.coca.banished) {
         cueText = t('hud.radar_coca_stunned', lang);
         cueEntity = 'coca';
+      } else if (state.procissao.state === 'WARNING_GAZE' && !state.procissao.absolved) {
+        cueText = t('hud.radar_procissao_gaze', lang);
+        cueEntity = 'procissao';
+      } else if (
+        state.lobisomem.moonlightSurge &&
+        !state.lobisomem.resolved &&
+        (state.currentRoom === 'salao_baile' ||
+          state.currentRoom === 'aposentos' ||
+          state.currentRoom === 'torreao')
+      ) {
+        cueText = t('hud.radar_lobisomem_surge', lang);
+        cueEntity = 'lobisomem';
       }
 
       if (cueEntity && this.lastThreatKind !== cueEntity) {
-        this.radarCueEl.classList.remove('threat-fradinho', 'threat-coca', 'threat-moura');
-        this.radarCueEl.classList.add(`threat-${cueEntity}`);
-        if (this.radarRingEl) {
-          this.radarRingEl.classList.remove('threat-fradinho', 'threat-coca', 'threat-moura');
-          this.radarRingEl.classList.add(`threat-${cueEntity}`);
-        }
-        this.lastThreatKind = cueEntity;
+        this.applyThreatClass(cueEntity);
       }
 
       this.radarCueEl.classList.toggle('visible', cueText.length > 0);
@@ -797,6 +868,26 @@ export class UIManager {
       }
     }
 
+    if (this.moonlightSurgeEl) {
+      const showSurge =
+        state.lobisomem.moonlightSurge &&
+        !state.lobisomem.resolved &&
+        (state.currentRoom === 'salao_baile' ||
+          state.currentRoom === 'aposentos' ||
+          state.currentRoom === 'torreao' ||
+          state.currentRoom === 'saguao');
+      this.moonlightSurgeEl.classList.toggle('visible', showSurge);
+      if (showSurge) {
+        const surgeLabel = pickLang(
+          { pt: '☾ Surto de Luar Ativo', en: '☾ Moonlight Surge Active' },
+          lang
+        );
+        if (this.moonlightSurgeEl.textContent !== surgeLabel) {
+          this.moonlightSurgeEl.textContent = surgeLabel;
+        }
+      }
+    }
+
     if (this.mouraVignetteEl) {
       if (state.mouraFlickerTimer > 0) {
         const base = Math.min(1, state.mouraFlickerTimer / 1.5);
@@ -806,6 +897,18 @@ export class UIManager {
         this.mouraVignetteEl.style.opacity = pulse.toFixed(2);
       } else {
         this.mouraVignetteEl.style.opacity = '0';
+      }
+    }
+
+    if (this.frostVignetteEl) {
+      const frost = state.procissao.absolved ? 0 : Math.max(0, Math.min(1, state.procissao.frostIntensity));
+      if (frost > 0.02) {
+        const pulse = state.settings.reducedFlicker
+          ? frost * 0.72
+          : frost * (0.78 + 0.22 * Math.sin(performance.now() * 0.008));
+        this.frostVignetteEl.style.opacity = pulse.toFixed(2);
+      } else {
+        this.frostVignetteEl.style.opacity = '0';
       }
     }
   }
@@ -1042,8 +1145,20 @@ export class UIManager {
       p.wardICollected,
       p.mouraAppeased,
       p.wardIICollected,
+      p.capelaBrazierLit,
+      p.capelaBellTolls,
+      p.procissaoAbsolved,
+      p.wardVCollected,
+      p.aposentosDrapesClosed,
+      p.casacaInverted,
+      p.lobisomemResolved,
+      p.wardIVCollected,
+      p.masterArmillaryAligned,
       p.wardsSocketed.join(':'),
       p.portaoUnbarred,
+      state.inventory.includes(ITEM_IDS.FEIXE_PURIFICACAO),
+      state.lobisomem.resolved,
+      state.procissao.absolved,
     ].join(',');
 
     const key = `codex|${lang}|${tab}|${this.selectedCodexEntryId ?? ''}|${state.codexUnlocked.join(
@@ -1092,6 +1207,24 @@ export class UIManager {
               )}</span>`
             : `<span class="bestiary-status active-threat emerald">${escapeHtml(
                 pickLang({ pt: '● Ativa', en: '● Active' }, lang)
+              )}</span>`;
+        }
+        if (entryId === 'bestiary_lobisomem') {
+          return p.lobisomemResolved || state.lobisomem.resolved
+            ? `<span class="bestiary-status resolved">${escapeHtml(
+                pickLang({ pt: '✓ Fado Quebrado', en: '✓ Fado Broken' }, lang)
+              )}</span>`
+            : `<span class="bestiary-status active-threat silver">${escapeHtml(
+                pickLang({ pt: '● Ativo', en: '● Active' }, lang)
+              )}</span>`;
+        }
+        if (entryId === 'bestiary_procissao') {
+          return p.procissaoAbsolved || state.procissao.absolved
+            ? `<span class="bestiary-status resolved">${escapeHtml(
+                pickLang({ pt: '✓ Absolvida', en: '✓ Absolved' }, lang)
+              )}</span>`
+            : `<span class="bestiary-status active-threat violet">${escapeHtml(
+                pickLang({ pt: '● Em Marcha', en: '● Marching' }, lang)
               )}</span>`;
         }
         return '';
@@ -1209,16 +1342,43 @@ export class UIManager {
             <h3 class="wing-map-title">${escapeHtml(
               pickLang(
                 {
-                  pt: 'Planta do Palácio — Marco 2 (7 Espaços · Posição & Marcas em Tempo Real)',
-                  en: 'Palace Blueprint — Milestone 2 (7 Spaces · Live Position & Wards)',
+                  pt: 'Planta Completa do Palácio — 4 Pisos · 11 Espaços (Tempo Real)',
+                  en: 'Complete Palace Blueprint — 4 Tiers · 11 Spaces (Live)',
                 },
                 lang
               )
             )}</h3>
 
+            <div class="wing-floor-label torreao">${escapeHtml(
+              pickLang(
+                { pt: 'Nível 4 (+3,2 m) — Torreão & Observatório', en: 'Tier 4 (+3.2 m) — Torreão & Observatory' },
+                lang
+              )
+            )}</div>
+            <div class="wing-rooms wing-rooms-single">
+              ${roomCard(
+                'torreao',
+                'XI',
+                [
+                  check(p.casacaInverted || p.lobisomemResolved, {
+                    pt: 'Casaca de Dom Afonso Recolhida / Invertida',
+                    en: 'Dom Afonso’s Coat Found / Inverted',
+                  }),
+                  check(
+                    p.masterArmillaryAligned,
+                    {
+                      pt: 'Esfera Armilar Mestre Alinhada (Feixe Dourado)',
+                      en: 'Master Armillary Aligned (Golden Beam)',
+                    },
+                    true
+                  ),
+                ].join('')
+              )}
+            </div>
+
             <div class="wing-floor-label">${escapeHtml(
               pickLang(
-                { pt: 'Andar Nobre & Piso Térreo', en: 'Noble & Ground Floors' },
+                { pt: 'Nível 3 (0 m) — Andar Nobre', en: 'Tier 3 (0 m) — Noble Floor' },
                 lang
               )
             )}</div>
@@ -1289,35 +1449,8 @@ export class UIManager {
               )}
 
               ${roomCard(
-                'saguao',
-                'IV',
-                [
-                  check(p.sinoCollected, {
-                    pt: 'Sino de São Jorge Recolhido',
-                    en: 'Bell of São Jorge Collected',
-                  }),
-                  check(p.relogioSolved, {
-                    pt: 'Relógio de Caixa Alta (00:00)',
-                    en: 'Grandfather Clock (00:00)',
-                  }),
-                  check(
-                    socketedCount === 3,
-                    {
-                      pt: `Signo-Saimão (${socketedCount}/3 Marcas)`,
-                      en: `Signo-Saimão (${socketedCount}/3 Wards)`,
-                    },
-                    true
-                  ),
-                  check(p.portaoUnbarred, {
-                    pt: 'Portão Nobre Libertado',
-                    en: 'Portão Nobre Unbarred',
-                  }),
-                ].join('')
-              )}
-
-              ${roomCard(
                 'salao_baile',
-                'V',
+                'IV',
                 [
                   check(p.mirrorsDraped[0] && p.mirrorsDraped[1], {
                     pt: 'Espelhos Tremó Cobertos',
@@ -1333,18 +1466,103 @@ export class UIManager {
                   }),
                 ].join('')
               )}
+
+              ${roomCard(
+                'aposentos',
+                'V',
+                [
+                  check(p.aposentosDrapesClosed, {
+                    pt: 'Cortinados Verdes Fechados',
+                    en: 'Green Velvet Drapes Shut',
+                  }),
+                  check(p.lobisomemResolved, {
+                    pt: 'Fado de Dom Afonso Quebrado',
+                    en: 'Dom Afonso’s Fado Broken',
+                  }),
+                  check(
+                    p.wardIVCollected || p.wardsSocketed[3],
+                    {
+                      pt: 'Marca IV — Anel de Sinete',
+                      en: 'Ward IV — Signet Ring',
+                    },
+                    true
+                  ),
+                ].join('')
+              )}
             </div>
 
-            <div class="wing-floor-label subsolo">${escapeHtml(
+            <div class="wing-floor-label ground">${escapeHtml(
               pickLang(
-                { pt: 'Subsolo — Abóbadas & Águas', en: 'Subsolo — Vaults & Cistern' },
+                { pt: 'Nível 2 (0 m) — Piso Térreo', en: 'Tier 2 (0 m) — Ground Floor' },
                 lang
               )
             )}</div>
             <div class="wing-rooms wing-rooms-subsolo">
               ${roomCard(
-                'adega',
+                'saguao',
                 'VI',
+                [
+                  check(p.sinoCollected, {
+                    pt: 'Sino de São Jorge Recolhido',
+                    en: 'Bell of São Jorge Collected',
+                  }),
+                  check(p.relogioSolved, {
+                    pt: 'Relógio de Caixa Alta (00:00)',
+                    en: 'Grandfather Clock (00:00)',
+                  }),
+                  check(
+                    socketedCount === 5,
+                    {
+                      pt: `Signo-Saimão (${socketedCount}/5 Marcas)`,
+                      en: `Signo-Saimão (${socketedCount}/5 Wards)`,
+                    },
+                    true
+                  ),
+                  check(p.portaoUnbarred, {
+                    pt: 'Portão Nobre Libertado',
+                    en: 'Portão Nobre Unbarred',
+                  }),
+                ].join('')
+              )}
+
+              ${roomCard(
+                'capela',
+                'VII',
+                [
+                  check(p.capelaBrazierLit, {
+                    pt: 'Braseiro de Purificação Aceso',
+                    en: 'Purification Brazier Lit',
+                  }),
+                  check(p.capelaBellTolls >= 3, {
+                    pt: `Sino da Capela (${Math.min(3, p.capelaBellTolls)}/3 Badaladas)`,
+                    en: `Chapel Bell (${Math.min(3, p.capelaBellTolls)}/3 Tolls)`,
+                  }),
+                  check(p.procissaoAbsolved, {
+                    pt: 'Procissão das Almas Absolvida',
+                    en: 'Procissão das Almas Absolved',
+                  }),
+                  check(
+                    p.wardVCollected || p.wardsSocketed[4],
+                    {
+                      pt: 'Marca V — Cruz do Encomendador',
+                      en: 'Ward V — Chaplain’s Cross',
+                    },
+                    true
+                  ),
+                ].join('')
+              )}
+            </div>
+
+            <div class="wing-floor-label subsolo">${escapeHtml(
+              pickLang(
+                { pt: 'Nível 1 (-3,0 m) — Subsolo (Abóbadas, Águas & Cripta)', en: 'Tier 1 (-3.0 m) — Subsolo (Vaults, Cistern & Crypt)' },
+                lang
+              )
+            )}</div>
+            <div class="wing-rooms wing-rooms-upper">
+              ${roomCard(
+                'adega',
+                'VIII',
                 [
                   check(p.adegaMirrorAligned, {
                     pt: 'Espelho Ótico Alinhado',
@@ -1367,7 +1585,7 @@ export class UIManager {
 
               ${roomCard(
                 'cisterna',
-                'VII',
+                'IX',
                 [
                   check(p.mouraAppeased, {
                     pt: 'Desencantamento de Zuleica',
@@ -1380,6 +1598,26 @@ export class UIManager {
                       en: 'Ward II — Key of the Cistern',
                     },
                     true
+                  ),
+                ].join('')
+              )}
+
+              ${roomCard(
+                'cripta',
+                'X',
+                [
+                  check(state.codexUnlocked.includes('confissao_baltazar'), {
+                    pt: 'Confissão do Padre Baltazar',
+                    en: 'Padre Baltazar’s Confession',
+                  }),
+                  check(
+                    state.inventory.includes(ITEM_IDS.INCENSO_CAPELA) ||
+                      state.inventory.includes(ITEM_IDS.FEIXE_PURIFICACAO) ||
+                      p.capelaBrazierLit,
+                    {
+                      pt: 'Incenso Litúrgico da Cripta',
+                      en: 'Crypt Liturgical Incense',
+                    }
                   ),
                 ].join('')
               )}
@@ -1625,24 +1863,45 @@ export class UIManager {
     const wardsClaimed = state.getClaimedWardCount();
     const codexCount = state.codexUnlocked.length;
     const p = state.puzzles;
-    const key = `victory|${lang}|${elapsed}|${solved}|${wardsClaimed}|${codexCount}|${p.cocaBanished}|${p.mouraAppeased}|${state.fradinho.pacified}`;
+    const key = [
+      'victory',
+      lang,
+      elapsed,
+      solved,
+      wardsClaimed,
+      codexCount,
+      p.cocaBanished,
+      p.mouraAppeased,
+      state.fradinho.pacified,
+      p.lobisomemResolved,
+      p.afonsoResolutionPath ?? 'none',
+      p.procissaoAbsolved,
+    ].join('|');
     if (key === this.lastVictoryKey) return;
     this.lastVictoryKey = key;
 
     const badges: string[] = [];
     if (p.cocaBanished || state.coca.banished) {
-      badges.push(
-        pickLang({ pt: '💍 Rito de Monção', en: '💍 Monção Rite' }, lang)
-      );
+      badges.push(pickLang({ pt: '💍 A Coca — Rito de Monção', en: '💍 A Coca — Monção Rite' }, lang));
     }
     if (p.mouraAppeased || state.moura.appeased) {
       badges.push(
-        pickLang({ pt: '🔱 Desencantamento', en: '🔱 Desencantamento' }, lang)
+        pickLang({ pt: '🔱 Zuleica — Desencantamento', en: '🔱 Zuleica — Desencantamento' }, lang)
       );
     }
     if (p.migasPlacedOnHearth || state.fradinho.pacified) {
       badges.push(
-        pickLang({ pt: '⚜️ Pacto das Migas', en: '⚜️ Migas Pact' }, lang)
+        pickLang({ pt: '⚜️ O Fradinho — Pacto das Migas', en: '⚜️ O Fradinho — Migas Pact' }, lang)
+      );
+    }
+    if (p.lobisomemResolved || state.lobisomem.resolved) {
+      badges.push(
+        pickLang({ pt: '💎 Dom Afonso — Fado Quebrado', en: '💎 Dom Afonso — Fado Broken' }, lang)
+      );
+    }
+    if (p.procissaoAbsolved || state.procissao.absolved) {
+      badges.push(
+        pickLang({ pt: '✝️ A Companha — Absolvição', en: '✝️ A Companha — Absolution' }, lang)
       );
     }
     if (badges.length === 0) {
@@ -1650,6 +1909,22 @@ export class UIManager {
         pickLang({ pt: '✦ Portão Nobre Libertado', en: '✦ Portão Nobre Unbarred' }, lang)
       );
     }
+
+    const afonsoPathText =
+      p.afonsoResolutionPath === 'casaca'
+        ? t('victory.path_casaca', lang)
+        : p.afonsoResolutionPath === 'lancet'
+          ? t('victory.path_lancet', lang)
+          : pickLang({ pt: 'Fado Cumprido', en: 'Fado Fulfilled' }, lang);
+
+    const afonsoPathHtml = p.afonsoResolutionPath
+      ? `
+        <div class="victory-path-banner">
+          <span class="victory-path-label">${escapeHtml(t('victory.stat_afonso_path', lang))}:</span>
+          <strong class="victory-path-value">${escapeHtml(afonsoPathText)}</strong>
+        </div>
+      `
+      : '';
 
     this.victoryLayer.innerHTML = `
       <div
@@ -1670,17 +1945,19 @@ export class UIManager {
           <p class="victory-subtitle">${escapeHtml(t('victory.subtitle', lang))}</p>
           <p class="victory-body">${escapeHtml(t('victory.body', lang))}</p>
 
+          ${afonsoPathHtml}
+
           <div class="victory-stats victory-stats-4">
             <div class="stat-medallion">
               <div class="stat-value">${formatDuration(elapsed)}</div>
               <div class="stat-label">${escapeHtml(t('victory.stat_time', lang))}</div>
             </div>
             <div class="stat-medallion">
-              <div class="stat-value">${wardsClaimed} / 3</div>
+              <div class="stat-value">${wardsClaimed} / 5</div>
               <div class="stat-label">${escapeHtml(t('victory.stat_wards', lang))}</div>
             </div>
             <div class="stat-medallion">
-              <div class="stat-value">${solved} / 11</div>
+              <div class="stat-value">${solved} / 14</div>
               <div class="stat-label">${escapeHtml(t('victory.stat_puzzles', lang))}</div>
             </div>
             <div class="stat-medallion">

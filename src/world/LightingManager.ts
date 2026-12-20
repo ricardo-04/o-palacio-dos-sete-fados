@@ -59,12 +59,20 @@ export class LightingManager {
   private cisternaCausticLight: THREE.PointLight;
   private cisternaWellLight: THREE.PointLight;
 
+  // Milestone 3 atmospheric lights (castShadow = false -> dynamic shadow casters remain strictly <= 2!)
+  private capelaSanctuaryLight: THREE.PointLight;
+  private criptaVaultLight: THREE.PointLight;
+  private aposentosMoonFill: THREE.PointLight;
+  private aposentosChandelierLight: THREE.PointLight;
+  private torreaoObservatoryLight: THREE.PointLight;
+
   private currentLanternIntensity = LANTERN_PRESETS.standard.intensity;
   private currentLanternDistance = LANTERN_PRESETS.standard.distance;
   private currentFlameScale = 1.0;
   private bibMoonCurrent = 1.0;
   private gabMoonCurrent = 1.0;
   private salaoMoonCurrent = 1.0;
+  private aposentosMoonCurrent = 1.0;
 
   private readonly warmColor = new THREE.Color(0xffb862);
   private readonly mouraColor = new THREE.Color(0x52d6a4);
@@ -178,6 +186,28 @@ export class LightingManager {
     this.cisternaWellLight = new THREE.PointLight(0x7be8be, 1.65, 9.5, 1.5);
     this.cisternaWellLight.position.set(-22.2, -1.9, 8.2);
     scene.add(this.cisternaWellLight);
+
+    // 11. Milestone 3: Capela Privada & Cripta Familiar
+    this.capelaSanctuaryLight = new THREE.PointLight(0xffcf88, 2.0, 15.0, 1.45);
+    this.capelaSanctuaryLight.position.set(10.0, 3.6, -4.6);
+    scene.add(this.capelaSanctuaryLight);
+
+    this.criptaVaultLight = new THREE.PointLight(0x7ea2dc, 1.65, 13.0, 1.55);
+    this.criptaVaultLight.position.set(10.2, -0.7, -17.3);
+    scene.add(this.criptaVaultLight);
+
+    // 12. Milestone 3: Aposentos (Sala Verde) & Torreão / Observatório
+    this.aposentosMoonFill = new THREE.PointLight(0x98bef6, 2.25, 13.0, 1.4);
+    this.aposentosMoonFill.position.set(20.6, 3.4, -4.7);
+    scene.add(this.aposentosMoonFill);
+
+    this.aposentosChandelierLight = new THREE.PointLight(0xffc97e, 1.75, 14.0, 1.45);
+    this.aposentosChandelierLight.position.set(20.8, 3.55, -2.2);
+    scene.add(this.aposentosChandelierLight);
+
+    this.torreaoObservatoryLight = new THREE.PointLight(0x8db6f5, 2.5, 15.0, 1.35);
+    this.torreaoObservatoryLight.position.set(36.0, 6.4, -2.6);
+    scene.add(this.torreaoObservatoryLight);
   }
 
   update(dt: number, elapsed: number): void {
@@ -240,15 +270,18 @@ export class LightingManager {
     const bibTarget = state.puzzles.bibliotecaDrapesClosed ? 0.06 : 1.0;
     const gabTarget = state.puzzles.gabineteDrapesClosed ? 0.06 : 1.0;
     const salaoTarget = state.puzzles.salaoWindowDrapesClosed ? 0.08 : 1.0;
+    const aposTarget = state.puzzles.aposentosDrapesClosed ? 0.07 : 1.0;
     this.bibMoonCurrent = THREE.MathUtils.lerp(this.bibMoonCurrent, bibTarget, Math.min(1, dt * 4.5));
     this.gabMoonCurrent = THREE.MathUtils.lerp(this.gabMoonCurrent, gabTarget, Math.min(1, dt * 4.5));
     this.salaoMoonCurrent = THREE.MathUtils.lerp(this.salaoMoonCurrent, salaoTarget, Math.min(1, dt * 4.5));
+    this.aposentosMoonCurrent = THREE.MathUtils.lerp(this.aposentosMoonCurrent, aposTarget, Math.min(1, dt * 4.5));
 
     this.bibMoonSpot.intensity = 5.2 * this.bibMoonCurrent;
     this.bibMoonFill.intensity = 1.35 * this.bibMoonCurrent;
     this.gabMoonSpot.intensity = 4.8 * this.gabMoonCurrent;
     this.gabMoonFill.intensity = 1.25 * this.gabMoonCurrent;
     this.salaoMoonFill.intensity = 2.15 * this.salaoMoonCurrent;
+    this.aposentosMoonFill.intensity = 2.25 * this.aposentosMoonCurrent;
 
     // --- 3. Fireplace Hearth, Chandeliers & Milestone 2 Room Atmospheres ---
     const hearthNoise = layeredFlameNoise(elapsed * 0.85 + 9.1);
@@ -260,11 +293,39 @@ export class LightingManager {
     this.gabineteCandleFill.intensity = 1.25 * (1 + perlin1D(elapsed * 1.6 + 5) * chandAmp);
     this.saguaoChandelierLight.intensity = 2.25 * (1 + perlin1D(elapsed * 1.5 + 11) * chandAmp);
     this.salaoChandelierLight.intensity = 2.35 * (1 + perlin1D(elapsed * 1.7 + 19) * chandAmp);
+    this.aposentosChandelierLight.intensity = 1.75 * (1 + perlin1D(elapsed * 1.65 + 27) * chandAmp);
+    this.palace.aposentosHearthLight.intensity = 2.5 * (1 + layeredFlameNoise(elapsed * 0.9 + 14.2) * hearthAmp);
 
-    // Saguão solstice mist -> golden dawn transition & Ward medallion pulse
+    // Capela brazier & sanctuary warmth + Cripta subtle pulse
+    if (state.puzzles.capelaBrazierLit) {
+      this.palace.capelaBrazierLight.intensity = 3.2 * (1 + hearthNoise * hearthAmp);
+      this.capelaSanctuaryLight.intensity = 2.7 + (reducedFlicker ? 0 : Math.sin(elapsed * 2.1) * 0.15);
+    } else {
+      this.palace.capelaBrazierLight.intensity = 0;
+      this.capelaSanctuaryLight.intensity = 1.85;
+    }
+    this.criptaVaultLight.intensity =
+      (state.puzzles.procissaoAbsolved ? 2.1 : 1.55) +
+      (reducedFlicker ? 0 : Math.sin(elapsed * 1.3) * 0.12);
+
+    // Torreão Observatory moonlight -> golden solstice radiance when Master Armillary aligned!
+    if (state.puzzles.masterArmillaryAligned) {
+      this.torreaoObservatoryLight.color.lerp(this.dawnColor, Math.min(1, dt * 3));
+      this.torreaoObservatoryLight.intensity = THREE.MathUtils.lerp(
+        this.torreaoObservatoryLight.intensity,
+        3.6,
+        Math.min(1, dt * 3)
+      );
+    } else {
+      this.torreaoObservatoryLight.color.lerp(this.mistColor, Math.min(1, dt * 3));
+      const surgeBoost = state.lobisomem.moonlightSurge ? 0.85 : 0;
+      this.torreaoObservatoryLight.intensity = 2.3 + surgeBoost;
+    }
+
+    // Saguão solstice mist -> golden dawn transition & 5-Ward medallion pulse
     const socketedCount = state.puzzles.wardsSocketed.filter(Boolean).length;
     const medPulse = reducedFlicker ? 0 : Math.sin(elapsed * 2.2) * 0.14;
-    this.saguaoMedallionLight.intensity = 0.65 + socketedCount * 0.85 + medPulse;
+    this.saguaoMedallionLight.intensity = 0.65 + socketedCount * 0.58 + medPulse;
 
     if (state.puzzles.portaoUnbarred) {
       this.saguaoMistLight.color.lerp(this.dawnColor, Math.min(1, dt * 3));
